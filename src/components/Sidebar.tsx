@@ -28,9 +28,9 @@ export function Sidebar({ view, onView, snap, clipCount, onSave, onToggle }: Pro
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-mark"><i /></span>
+        <svg className="brand-mark" viewBox="0 0 16 16" aria-hidden><path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0a8 8 0 1 1 -16 0zM4 5a1 1 0 0 1 2 0v3a1 1 0 0 1 -2 0zM8 5a1 1 0 0 1 2 0v3a1 1 0 0 1 -2 0z" /></svg>
         <span className="brand-name">Clippy</span>
-        <span className="brand-ver mono">0.3.1</span>
+        <span className="brand-ver mono">0.3.2</span>
       </div>
       <nav className="nav" aria-label="Sections">
         {NAV.map(({ id, label, icon: Icon, key }) => (

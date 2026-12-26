@@ -65,8 +65,7 @@ button, input, select { font: inherit; color: inherit; }
   min-height: 0;
 }
 .brand { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-bottom: 1px solid var(--line); }
-.brand-mark { width: 14px; height: 14px; border-radius: 3px; background: var(--panel-3); display: grid; place-items: center; }
-.brand-mark i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.brand-mark { width: 16px; height: 16px; fill: var(--accent); }
 .brand-name { font-weight: 600; letter-spacing: -0.01em; }
 .brand-ver { margin-left: auto; font-size: 11px; color: var(--faint); }
 
