@@ -31,6 +31,7 @@ export interface Config {
   /** Percent, 0-100. */
   soundVolume: number;
   autoStart: boolean;
+  openOnGameExit: boolean;
   customGames: CustomGame[];
   pollIntervalMs: number;
 }

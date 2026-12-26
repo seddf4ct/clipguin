@@ -95,6 +95,8 @@ pub struct Config {
     pub sound_volume: u32,
     /// Start the replay buffer automatically when a game is detected.
     pub auto_start: bool,
+    /// Bring up the library when the game closes.
+    pub open_on_game_exit: bool,
     pub custom_games: Vec<CustomGame>,
     pub poll_interval_ms: u64,
 }
@@ -125,6 +127,7 @@ impl Default for Config {
             sound_file: String::new(),
             sound_volume: 70,
             auto_start: true,
+            open_on_game_exit: true,
             custom_games: vec![],
             poll_interval_ms: 2000,
         }

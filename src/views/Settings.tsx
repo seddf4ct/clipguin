@@ -246,6 +246,9 @@ export function Settings({ snap, onSave, notify }: Props) {
               <Row label="Start buffer when a game launches" hint="Stops again when the game exits, unless you started it by hand.">
                 <Switch on={c.autoStart} onChange={(v) => set("autoStart", v)} label="Auto start" />
               </Row>
+              <Row label="Open library when a game closes" hint="If you were editing a clip, the editor stays open.">
+                <Switch on={c.openOnGameExit} onChange={(v) => set("openOnGameExit", v)} label="Open library when a game closes" />
+              </Row>
               <Row label="Clips folder" hint={<span className="code">{c.clipsDir}</span>}>
                 <button
                   className="btn"

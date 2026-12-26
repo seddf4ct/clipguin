@@ -2,6 +2,7 @@
 //! interface (KDE Plasma, GNOME 48+, Hyprland via xdph). X11 fallback lives
 //! in the Tauri app (tauri-plugin-global-shortcut).
 use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
+use ashpd::zbus;
 use futures_util::StreamExt;
 
 pub const SAVE_CLIP_ID: &str = "save-clip";
@@ -52,6 +53,20 @@ pub fn accelerator_to_portal(accel: &str) -> Option<String> {
     Some(out.join("+"))
 }
 
+/// A portal connection that says who we are: the name of the installed
+/// `Clippy.desktop`. Otherwise the portal guesses from how we were launched,
+/// and refuses some launches. ashpd's own call rejects names without a dot.
+pub async fn connect() -> zbus::Result<zbus::Connection> {
+    let conn = zbus::Connection::session().await?;
+    let none = std::collections::HashMap::<&str, zbus::Variant>::new();
+    let registry = Some("org.freedesktop.host.portal.Registry");
+    if let Err(e) = conn.call_method(Some("org.freedesktop.portal.Desktop"), "/org/freedesktop/portal/desktop", registry, "Register", &("Clippy", none)).await {
+        // Older portals have no registry, and a dev build may not be installed.
+        log::warn!("portal registration: {e}");
+    }
+    Ok(conn)
+}
+
 /// Bind the shortcut and forward activations. Runs until the portal session
 /// ends or the task is aborted (drop the JoinHandle via `abort()` to rebind).
 pub async fn run_portal(
@@ -59,13 +74,7 @@ pub async fn run_portal(
     on_bound: impl Fn(String) + Send + 'static,
     on_activate: impl Fn() + Send + 'static,
 ) -> anyhow::Result<()> {
-    // Non-sandboxed apps must tell the portal who they are (matches the .desktop id).
-    if let Ok(id) = ashpd::AppID::try_from("dev.clippy.Clippy") {
-        if let Err(e) = ashpd::register_host_app(id).await {
-            log::debug!("register_host_app: {e}");
-        }
-    }
-    let portal = GlobalShortcuts::new().await?;
+    let portal = GlobalShortcuts::with_connection(connect().await?).await?;
     let session = portal.create_session(Default::default()).await?;
     let trigger = accelerator_to_portal(&accel);
     let shortcut = NewShortcut::new(SAVE_CLIP_ID, "Save the last N seconds as a clip").preferred_trigger(trigger.as_deref());

@@ -84,6 +84,7 @@ In the Library: `/` search, `Enter` open, `Del` move to trash, `Ctrl+1/2/3` swit
 - **Save clip shortcut**: change F8 to any key.
 - **Overlay position**: which corner the popup appears in.
 - **Notification sounds**: a short sound when a clip saves (Chime, Shutter, Ping or your own file), and optionally when a game is detected.
+- **Open library when a game closes**: see your new clips right after you play. On by default.
 - **Launch at login**: start Clippy with your computer, hidden in the tray.
 - **Clips folder**: where clips are saved (default `~/Videos/Clippy`).
 

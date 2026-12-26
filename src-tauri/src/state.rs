@@ -205,6 +205,17 @@ pub fn on_watch_event(app: &AppHandle, ev: WatchEvent) {
             if !st.manual.load(Ordering::SeqCst) {
                 st.recorder.lock().unwrap().stop();
             }
+            if st.config.lock().unwrap().open_on_game_exit {
+                let app2 = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    // Wayland won't let an open window raise itself, but a newly shown one comes up in front.
+                    if let Some(w) = app2.get_webview_window("main").filter(|w| !w.is_focused().unwrap_or(false)) {
+                        let _ = w.hide();
+                    }
+                    show_main(&app2)
+                });
+                let _ = app.emit("show-library", ());
+            }
         }
     }
     let _ = app.emit("game-event", &ev);

@@ -16,7 +16,7 @@ const now = Date.now();
 let config: Config = {
   hotkey: "F8", bufferSecs: 30, fps: 60, resolution: "native", quality: "very_high", bitrateKbps: null,
   codec: "auto", captureSystemAudio: true, captureMic: true, captureVoice: true, micDevice: "", clipsDir: "/home/user/Videos/Clippy",
-  overlayEnabled: true, overlayCorner: "top-right", soundOnSave: true, soundOnGame: false, sound: "chime", soundFile: "", soundVolume: 70, autoStart: true,
+  overlayEnabled: true, overlayCorner: "top-right", soundOnSave: true, soundOnGame: false, sound: "chime", soundFile: "", soundVolume: 70, autoStart: true, openOnGameExit: true,
   customGames: [{ name: "Outer Rim Racing", executable: "orr-linux.x86_64" }], pollIntervalMs: 2000,
 };
 

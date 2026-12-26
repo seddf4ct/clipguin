@@ -5,7 +5,7 @@ import { Editor } from "./views/Editor";
 import { Games } from "./views/Games";
 import { Settings } from "./views/Settings";
 import { useClips, useNotice, useSnapshot } from "./lib/store";
-import { api } from "./lib/api";
+import { api, listen } from "./lib/api";
 import type { Clip, Config } from "./lib/types";
 
 export function App() {
@@ -43,6 +43,17 @@ export function App() {
       show(String(e), "error");
     }
   }, [snap, setSnap, show]);
+
+  // The game closed. An open editor stays: leaving it would lose the edit.
+  useEffect(() => {
+    const un = listen("show-library", () => {
+      setGameFilter(null);
+      setView("library");
+    });
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
 
   // Global view shortcuts: Ctrl+1/2/3 (editor has its own keymap).
   useEffect(() => {
