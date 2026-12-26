@@ -33,7 +33,7 @@ fn pipeline() {
         return;
     }
     let t = tempfile::tempdir().unwrap();
-    let lib = Library::with_thumb_dir(t.path().join("Clippy"), t.path().join("thumbs"));
+    let lib = Library::with_thumb_dir(t.path().join("Clipguin"), t.path().join("thumbs"));
     std::fs::create_dir_all(lib.incoming_dir()).unwrap();
     let raw = lib.incoming_dir().join("Replay_2026-12-13_10-00-00.mp4");
     make_clip(&raw);
@@ -44,7 +44,7 @@ fn pipeline() {
     };
     let clip = lib.ingest(&raw, Some(&game), vec!["game".into(), "mic".into()]).unwrap();
     assert!(!raw.exists());
-    assert!(clip.path.starts_with(t.path().join("Clippy/Elden Ring")));
+    assert!(clip.path.starts_with(t.path().join("Clipguin/Elden Ring")));
     let media = clip.meta.media.clone().unwrap();
     assert_eq!((media.width, media.height, media.audio_tracks), (1280, 720, 2));
     assert!((media.duration - 10.0).abs() < 0.2);

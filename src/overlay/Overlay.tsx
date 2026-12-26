@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listen } from "../lib/api";
 import type { Toast } from "../lib/types";
+import { Mark } from "../components/Logo";
 
 const FADE_IN = 160;
 const FADE_OUT = 320;
@@ -25,7 +26,7 @@ export function Overlay() {
     // Dev preview: ?demo=active|saved
     const demo = new URLSearchParams(location.search).get("demo");
     if (demo) {
-      setToast({ id: 1, kind: demo as Toast["kind"], title: demo === "saved" ? "Clip saved (30s)" : "Clippy active • Counter-Strike 2", detail: demo === "saved" ? null : "Replay 30s", badge: demo === "saved" ? null : "F8", durationMs: 1e9, corner: "top-right" });
+      setToast({ id: 1, kind: demo as Toast["kind"], title: demo === "saved" ? "Clip saved (30s)" : "Clipguin active • Counter-Strike 2", detail: demo === "saved" ? null : "Replay 30s", badge: demo === "saved" ? null : "F8", durationMs: 1e9, corner: "top-right" });
       setPhase("shown");
     }
     return () => {
@@ -42,8 +43,10 @@ export function Overlay() {
       <div className="ov-pill" data-phase={phase} data-kind={toast.kind} data-from={bottom ? "bottom" : "top"} role="status">
         {toast.kind === "saved" ? (
           <svg className="ov-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        ) : toast.kind === "error" ? (
+          <span className="ov-dot" />
         ) : (
-          <span className="ov-dot" data-kind={toast.kind} />
+          <Mark size={20} />
         )}
         <span className="ov-title">{toast.title}</span>
         {toast.detail && <span className="ov-detail">{toast.detail}</span>}

@@ -43,6 +43,16 @@ export function relativeTime(ms: number, now = Date.now()): string {
   return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** "Elden Ring 2026-12-12 23-40-12 (trim)" -> "Dec 12, 23:40 (trim)"; renamed clips keep their name. */
+export function clipLabel(title: string, game: string): string {
+  const m = title.startsWith(`${game} `) && /^(\d{4})-(\d\d)-(\d\d) (\d\d)-(\d\d)-\d\d(.*)$/.exec(title.slice(game.length + 1));
+  if (!m) return title;
+  const day = new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, {
+    month: "short", day: "numeric", year: +m[1] === new Date().getFullYear() ? undefined : "numeric",
+  });
+  return `${day}, ${m[4]}:${m[5]}${m[6]}`;
+}
+
 export function resolution(w: number, h: number): string {
   return `${w}×${h}`;
 }

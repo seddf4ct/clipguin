@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Sidebar, type View } from "./components/Sidebar";
+import { TopBar, type View } from "./components/TopBar";
 import { Library } from "./views/Library";
 import { Editor } from "./views/Editor";
 import { Games } from "./views/Games";
@@ -76,7 +76,7 @@ export function App() {
 
   return (
     <div className="app">
-      <Sidebar
+      <TopBar
         view={editing ? "library" : view}
         onView={(v) => {
           setEditing(null);
@@ -84,7 +84,7 @@ export function App() {
           if (v === "library") setGameFilter(null);
         }}
         snap={snap}
-        clipCount={clips?.length ?? 0}
+        editing={!!editing}
         onSave={saveClip}
         onToggle={toggleBuffer}
       />

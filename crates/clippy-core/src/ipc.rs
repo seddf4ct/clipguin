@@ -1,4 +1,4 @@
-//! Tiny line protocol over a unix socket so `clippy --save-clip` (bound in
+//! Tiny line protocol over a unix socket so `clipguin --save-clip` (bound in
 //! the DE's own shortcut settings) can talk to the running instance.
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -8,14 +8,14 @@ use std::time::Duration;
 
 pub fn socket_path() -> PathBuf {
     match std::env::var_os("XDG_RUNTIME_DIR") {
-        Some(d) => PathBuf::from(d).join("clippy.sock"),
-        None => std::env::temp_dir().join(format!("clippy-{}.sock", unsafe { libc::getuid() })),
+        Some(d) => PathBuf::from(d).join("clipguin.sock"),
+        None => std::env::temp_dir().join(format!("clipguin-{}.sock", unsafe { libc::getuid() })),
     }
 }
 
 /// Send one command, return the server's one-line reply.
 pub fn send(path: &Path, cmd: &str, timeout: Duration) -> anyhow::Result<String> {
-    let mut s = UnixStream::connect(path).map_err(|e| anyhow::anyhow!("Clippy is not running ({e})"))?;
+    let mut s = UnixStream::connect(path).map_err(|e| anyhow::anyhow!("Clipguin is not running ({e})"))?;
     s.set_read_timeout(Some(timeout))?;
     s.write_all(format!("{cmd}\n").as_bytes())?;
     let mut line = String::new();
@@ -28,14 +28,14 @@ pub fn send(path: &Path, cmd: &str, timeout: Duration) -> anyhow::Result<String>
 pub fn serve(path: &Path, handler: impl Fn(&str) -> String + Send + Sync + 'static) -> anyhow::Result<()> {
     if path.exists() {
         if UnixStream::connect(path).is_ok() {
-            anyhow::bail!("another Clippy instance is already running");
+            anyhow::bail!("another Clipguin instance is already running");
         }
         std::fs::remove_file(path)?;
     }
     let listener = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
     let handler = std::sync::Arc::new(handler);
-    std::thread::Builder::new().name("clippy-ipc".into()).spawn(move || {
+    std::thread::Builder::new().name("clipguin-ipc".into()).spawn(move || {
         for conn in listener.incoming().flatten() {
             let h = handler.clone();
             std::thread::spawn(move || {

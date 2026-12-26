@@ -3,17 +3,17 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager};
 
-const TRAY_ID: &str = "clippy-tray";
+const TRAY_ID: &str = "clipguin-tray";
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Open Clippy", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Open Clipguin", true, None::<&str>)?;
     let save = MenuItem::with_id(app, "save", "Save clip", true, None::<&str>)?;
     let toggle = MenuItem::with_id(app, "toggle", "Start replay buffer", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &save, &toggle, &PredefinedMenuItem::separator(app)?, &quit])?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(app.default_window_icon().cloned().expect("bundle icon"))
-        .tooltip("Clippy")
+        .tooltip("Clipguin")
         .menu(&menu)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "show" => state::show_main(app),
@@ -47,9 +47,9 @@ pub fn refresh(app: &AppHandle) {
     }
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let tip = match (running, game) {
-            (true, Some(g)) => format!("Clippy - recording {g}"),
-            (true, None) => "Clippy - replay buffer on".to_string(),
-            _ => "Clippy - idle".to_string(),
+            (true, Some(g)) => format!("Clipguin - recording {g}"),
+            (true, None) => "Clipguin - replay buffer on".to_string(),
+            _ => "Clipguin - idle".to_string(),
         };
         let _ = tray.set_tooltip(Some(tip));
     }

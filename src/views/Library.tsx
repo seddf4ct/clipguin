@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FolderOpen, Search, Trash2 } from "lucide-react";
 import type { Clip, Snapshot } from "../lib/types";
 import { api } from "../lib/api";
-import { bytes, relativeTime, timecode } from "../lib/format";
+import { bytes, clipLabel, relativeTime, timecode } from "../lib/format";
 import { Thumb } from "../components/Thumb";
 import { Cover } from "../components/Cover";
 import { Keys } from "../components/Kbd";
+import { Mark, PlayMark } from "../components/Logo";
 
 interface Props {
   clips: Clip[] | null;
@@ -89,7 +90,7 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
     <>
       <header className="topbar">
         <h1>Library</h1>
-        <span className="sub mono">{filtered.length} clips · {bytes(total)}</span>
+        <span className="sub">{filtered.length} {filtered.length === 1 ? "clip" : "clips"}, {bytes(total)}</span>
         <span className="spacer" />
         <select className="select" value={gameFilter ?? ""} onChange={(e) => onGameFilter(e.target.value || null)} aria-label="Filter by game">
           <option value="">All games</option>
@@ -97,14 +98,14 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
             <option key={g.id} value={g.id}>{g.name}</option>
           ))}
         </select>
-        <div style={{ position: "relative" }}>
-          <Search size={13} style={{ position: "absolute", left: 8, top: 7.5, color: "var(--faint)" }} />
-          <input ref={search} className="input" style={{ paddingLeft: 26, width: 200 }} placeholder="Search clips" value={q} onChange={(e) => setQ(e.target.value)} />
-          {!q && <span className="kbd" style={{ position: "absolute", right: 6, top: 5 }}>/</span>}
+        <div className="search">
+          <Search size={16} strokeWidth={1.5} />
+          <input ref={search} className="input" placeholder="Search" aria-label="Search clips" value={q} onChange={(e) => setQ(e.target.value)} />
+          {!q && <span className="kbd">/</span>}
         </div>
         {snap && (
           <button className="btn btn-ghost btn-icon" title="Open clips folder" onClick={() => api.revealClip(snap.config.clipsDir).catch(() => {})}>
-            <FolderOpen size={15} strokeWidth={1.75} />
+            <FolderOpen size={16} strokeWidth={1.5} />
           </button>
         )}
       </header>
@@ -112,18 +113,17 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
         {clips === null ? null : clips.length === 0 ? (
           <EmptyLibrary snap={snap} />
         ) : filtered.length === 0 ? (
-          <div className="empty"><div className="empty-inner"><p>No clips match.</p></div></div>
+          <div className="empty"><div className="empty-inner"><h2>No clips match</h2><p>Try another name or pick a different game</p></div></div>
         ) : (
           <div className="lib">
             {groups.map((g) => (
               <section className="group" key={g.id}>
                 <div className="group-head">
-                  <span className="group-cover" style={{ overflow: "hidden", display: "grid", placeItems: "center", fontSize: 8 }}>
+                  <span className="group-cover">
                     <Cover name={g.name} cover={g.cover} steamAppId={g.steamAppId} />
                   </span>
                   <span className="group-title">{g.name}</span>
-                  <span className="group-count mono">{g.clips.length}</span>
-                  <span className="group-line" />
+                  <span className="group-count">{g.clips.length}</span>
                 </div>
                 <div className="grid">
                   {g.clips.map((c) => (
@@ -138,33 +138,36 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
                     >
                       <div className="card-thumb">
                         <Thumb path={c.path} />
-                        {c.meta.origin === "export" && <span className="tag card-origin">Edited</span>}
+                        <span className="card-play"><PlayMark size={24} /></span>
+                        {c.meta.origin === "export" && <span className="card-origin">Edited</span>}
                         {c.meta.media && <span className="card-dur mono">{timecode(c.meta.media.duration, false)}</span>}
                       </div>
                       <div className="card-body">
-                        <div className="card-title" title={c.title}>{c.title}</div>
-                        <div className="card-meta">
-                          <span>{relativeTime(c.meta.createdAt)}</span>
+                        <div className="card-text">
+                          <div className="card-title" title={c.title}>{clipLabel(c.title, c.meta.gameName)}</div>
+                          <div className="card-meta">
+                            <span>{relativeTime(c.meta.createdAt)}</span>
                           <span className="sep">·</span>
-                          <span className="mono">{bytes(c.sizeBytes)}</span>
+                          <span>{bytes(c.sizeBytes)}</span>
                           {c.meta.media && (
                             <>
                               <span className="sep">·</span>
-                              <span className="mono">{c.meta.media.height}p{Math.round(c.meta.media.fps)}</span>
+                              <span>{c.meta.media.height}p{Math.round(c.meta.media.fps)}</span>
                             </>
                           )}
-                          <button
-                            className="btn btn-ghost btn-icon btn-danger"
-                            style={{ marginLeft: "auto", height: 20, width: 20 }}
-                            title="Move to Trash (Del)"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              trash(c);
-                            }}
-                          >
-                            <Trash2 size={13} strokeWidth={1.75} />
-                          </button>
+                          </div>
                         </div>
+                        <button
+                          className="btn btn-ghost btn-icon btn-danger"
+                          aria-label={`Move ${c.title} to Trash`}
+                          title="Move to Trash (Del)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            trash(c);
+                          }}
+                        >
+                          <Trash2 size={16} strokeWidth={1.5} />
+                        </button>
                       </div>
                     </article>
                   ))}
@@ -183,13 +186,14 @@ function EmptyLibrary({ snap }: { snap: Snapshot | null }) {
   return (
     <div className="empty">
       <div className="empty-inner">
+        <Mark size={64} />
         <h2>No clips yet</h2>
         <p>
-          Launch a game and Clippy starts the replay buffer on its own. Press <Keys accel={key} /> to keep the last{" "}
+          Launch a game and Clipguin starts the replay buffer on its own. Press <Keys accel={key} /> to keep the last{" "}
           {snap ? snap.config.bufferSecs : 30} seconds.
         </p>
         <p className="faint" style={{ fontSize: 12 }}>
-          You can also bind <span className="code">clippy --save-clip</span> in your desktop's shortcut settings.
+          You can also bind <span className="code">clipguin --save-clip</span> in your desktop's shortcut settings.
         </p>
       </div>
     </div>

@@ -4,16 +4,16 @@
 use clippy_core::ipc;
 use std::time::Duration;
 
-const HELP: &str = "Clippy - game clipping for Linux
+const HELP: &str = "Clipguin - game clipping for Linux
 
 USAGE:
-    clippy                 Start Clippy (or focus the running instance)
-    clippy --hidden        Start minimized to the tray
-    clippy --save-clip     Save the replay buffer of the running instance
-    clippy --toggle-buffer Start/stop the replay buffer
-    clippy --status        Print the running instance's status
+    clipguin                 Start Clipguin (or focus the running instance)
+    clipguin --hidden        Start minimized to the tray
+    clipguin --save-clip     Save the replay buffer of the running instance
+    clipguin --toggle-buffer Start/stop the replay buffer
+    clipguin --status        Print the running instance's status
 
-Bind `clippy --save-clip` to a key in your desktop's shortcut settings if the
+Bind `clipguin --save-clip` to a key in your desktop's shortcut settings if the
 global shortcut portal is unavailable (e.g. on some wlroots compositors).";
 
 fn remote(cmd: &str) -> ! {
@@ -23,7 +23,7 @@ fn remote(cmd: &str) -> ! {
             std::process::exit(if reply.starts_with("ok") { 0 } else { 1 })
         }
         Err(e) => {
-            eprintln!("clippy: {e}");
+            eprintln!("clipguin: {e}");
             std::process::exit(2)
         }
     }

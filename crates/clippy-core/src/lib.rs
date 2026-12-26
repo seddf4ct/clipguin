@@ -1,11 +1,11 @@
-//! clippy-core: everything in Clippy that does not need a GUI toolkit.
+//! clippy-core: everything in Clipguin that does not need a GUI toolkit.
 //!
 //! * [`watcher`]  – polls `/proc` and matches processes against the game DB
 //! * [`recorder`] – drives `gpu-screen-recorder` in replay (ring-buffer) mode
 //! * [`trim`]     – FFmpeg trim / crop export with encoder probing
 //! * [`library`]  – on-disk clip library with sidecar metadata + thumbnails
 //! * [`hotkeys`]  – xdg-desktop-portal GlobalShortcuts session
-//! * [`ipc`]      – unix socket used by `clippy --save-clip`
+//! * [`ipc`]      – unix socket used by `clipguin --save-clip`
 
 pub mod autostart;
 pub mod config;

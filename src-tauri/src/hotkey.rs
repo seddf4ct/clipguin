@@ -1,6 +1,6 @@
 //! Save-clip shortcut: xdg-desktop-portal GlobalShortcuts first (works on
 //! Wayland and on X11 desktops that ship the portal), X11 key grab second,
-//! and always the `clippy --save-clip` CLI for DE/WM keybinding settings.
+//! and always the `clipguin --save-clip` CLI for DE/WM keybinding settings.
 use crate::state::{self, AppState, HotkeyStatus};
 use clippy_core::deps::SessionType;
 use clippy_core::hotkeys::run_portal;
@@ -60,12 +60,12 @@ pub fn rebind(app: &AppHandle) {
     let session = st.session;
 
     let app2 = app.clone();
-    let skip_portal = std::env::var_os("CLIPPY_NO_PORTAL").is_some();
+    let skip_portal = std::env::var_os("CLIPGUIN_NO_PORTAL").is_some();
     let task = tauri::async_runtime::spawn(async move {
         let a_bound = app2.clone();
         let a_act = app2.clone();
         let res = if skip_portal {
-            Err(anyhow::anyhow!("disabled by CLIPPY_NO_PORTAL"))
+            Err(anyhow::anyhow!("disabled by CLIPGUIN_NO_PORTAL"))
         } else {
             run_portal(
             accel.clone(),

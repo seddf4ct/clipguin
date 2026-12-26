@@ -213,7 +213,7 @@ pub fn spawn(
     let stop = Arc::new(AtomicBool::new(false));
     let stop2 = stop.clone();
     std::thread::Builder::new()
-        .name("clippy-watcher".into())
+        .name("clipguin-watcher".into())
         .spawn(move || {
             let steam = SteamLibrary::discover();
             let mut scanner = ProcScanner::new();

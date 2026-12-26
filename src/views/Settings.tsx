@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { AudioDevice, Config, Corner, Deps, Quality, Resolution, Snapshot, Sound } from "../lib/types";
 import { api, isTauri, pickDirectory, pickSoundFile } from "../lib/api";
+import { version } from "../../package.json";
 import { bufferLabel } from "../lib/format";
 import { KeybindRecorder } from "../components/KeybindRecorder";
 
@@ -68,29 +69,29 @@ export function Settings({ snap, onSave, notify }: Props) {
     api.checkDeps().then(setDeps).catch((e) => notify(String(e), "error"));
   }, [notify]);
 
-  const restartNote = snap.recorder.running ? "Changing this restarts the replay buffer." : undefined;
+  const restartNote = snap.recorder.running ? "Changing this restarts the replay buffer" : undefined;
   const hk = snap.hotkey;
   const hotkeyHint =
     hk.backend === "portal" ? (
       <>Bound through the desktop portal{hk.trigger ? <> as <span className="code">{hk.trigger}</span></> : null}. Your desktop may ask you to confirm a change.</>
     ) : hk.backend === "x11" ? (
-      <>Grabbed globally on X11.</>
+      <>Grabbed globally on X11</>
     ) : (
-      <>Global shortcuts portal unavailable{hk.error ? ` (${hk.error})` : ""}. Bind <span className="code">clippy --save-clip</span> in your desktop's keyboard settings.</>
+      <>Global shortcuts portal unavailable{hk.error ? ` (${hk.error})` : ""}. Bind <span className="code">clipguin --save-clip</span> in your desktop's keyboard settings.</>
     );
 
   return (
     <>
       <header className="topbar">
         <h1>Settings</h1>
-        <span className="sub mono">{snap.session} · {snap.desktop}</span>
+        <span className="sub">Version {version} on {snap.desktop}, {snap.session === "wayland" ? "Wayland" : snap.session === "x11" ? "X11" : "unknown session"}</span>
       </header>
       <div className="content">
         <div className="page">
           <section className="section">
-            <div className="section-head"><h2>Replay buffer</h2><p>Kept in memory, encoded on the GPU by gpu-screen-recorder.</p></div>
+            <div className="section-head"><h2>Replay buffer</h2><p>Kept in memory, encoded on the GPU by gpu-screen-recorder</p></div>
             <div className="rows">
-              <Row label="Clip length" hint={restartNote ?? "How much history each saved clip contains."}>
+              <Row label="Clip length" hint={restartNote ?? "How much history each saved clip contains"}>
                 <div className="seg" role="group" aria-label="Clip length">
                   {BUFFERS.map((s) => (
                     <button key={s} aria-pressed={c.bufferSecs === s} onClick={() => set("bufferSecs", s)}>{bufferLabel(s)}</button>
@@ -111,20 +112,20 @@ export function Settings({ snap, onSave, notify }: Props) {
                   ))}
                 </div>
               </Row>
-              <Row label="Quality" hint={c.bitrateKbps ? "Constant bitrate overrides the quality preset." : "Variable bitrate, constant quality."}>
+              <Row label="Quality" hint={c.bitrateKbps ? "Constant bitrate overrides the quality preset" : "Variable bitrate, constant quality"}>
                 <div style={{ display: "flex", gap: 8 }}>
                   <select className="select" value={c.quality} disabled={!!c.bitrateKbps} onChange={(e) => set("quality", e.target.value as Quality)} aria-label="Quality preset">
                     {QUALITIES.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}
                   </select>
-                  <select className="select mono" value={c.bitrateKbps ?? ""} onChange={(e) => set("bitrateKbps", e.target.value ? Number(e.target.value) : null)} aria-label="Bitrate">
+                  <select className="select" value={c.bitrateKbps ?? ""} onChange={(e) => set("bitrateKbps", e.target.value ? Number(e.target.value) : null)} aria-label="Bitrate">
                     {BITRATES.map((b) => <option key={b ?? "q"} value={b ?? ""}>{b ? `${b / 1000} Mbps CBR` : "Quality (VBR)"}</option>)}
                   </select>
                 </div>
               </Row>
-              <Row label="Codec" hint="Auto picks the best codec your GPU encodes.">
+              <Row label="Codec" hint="Auto picks the best codec your GPU encodes">
                 <div className="seg" role="group" aria-label="Codec">
-                  {(["auto", "h264", "hevc", "av1"] as const).map((k) => (
-                    <button key={k} aria-pressed={c.codec === k} onClick={() => set("codec", k)}>{k}</button>
+                  {([["auto", "Auto"], ["h264", "H.264"], ["hevc", "HEVC"], ["av1", "AV1"]] as const).map(([k, label]) => (
+                    <button key={k} aria-pressed={c.codec === k} onClick={() => set("codec", k)}>{label}</button>
                   ))}
                 </div>
               </Row>
@@ -132,12 +133,12 @@ export function Settings({ snap, onSave, notify }: Props) {
           </section>
 
           <section className="section">
-            <div className="section-head"><h2>Audio tracks</h2><p>Each source is saved as its own track, so you can mix them in the editor.</p></div>
+            <div className="section-head"><h2>Audio tracks</h2><p>Each source is saved as its own track, so you can mix them in the editor</p></div>
             <div className="rows">
-              <Row label="Game" hint={<>{c.captureVoice ? "Every app except voice chat" : "Every app"}{tracks.game ? `, track ${tracks.game}` : ""}.</>}>
+              <Row label="Game" hint={<>{c.captureVoice ? "Every app except voice chat" : "Every app"}{tracks.game ? `, track ${tracks.game}` : ""}</>}>
                 <Switch on={c.captureSystemAudio} onChange={(v) => set("captureSystemAudio", v)} label="Record game audio" />
               </Row>
-              <Row label="Microphone" hint={tracks.mic ? `Track ${tracks.mic}.` : "Off."}>
+              <Row label="Microphone" hint={tracks.mic ? `Track ${tracks.mic}` : "Off"}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <select className="select" style={{ maxWidth: 260 }} value={c.micDevice} disabled={!c.captureMic} onChange={(e) => set("micDevice", e.target.value)} aria-label="Microphone device">
                     <option value="">Default input</option>
@@ -159,8 +160,8 @@ export function Settings({ snap, onSave, notify }: Props) {
               <Row label="Save clip" hint={hotkeyHint}>
                 <KeybindRecorder value={c.hotkey} onChange={(a) => set("hotkey", a)} />
               </Row>
-              <Row label="Command line" hint="Works everywhere, including compositors without the portal.">
-                <span className="code">clippy --save-clip</span>
+              <Row label="Command line" hint="Works everywhere, including compositors without the portal">
+                <span className="code">clipguin --save-clip</span>
               </Row>
             </div>
           </section>
@@ -193,7 +194,7 @@ export function Settings({ snap, onSave, notify }: Props) {
               <Row label="Play sound when clip saves">
                 <Switch on={c.soundOnSave} onChange={(v) => set("soundOnSave", v)} label="Play sound when clip saves" />
               </Row>
-              <Row label="Play sound when game is detected" hint="A softer, lower cue.">
+              <Row label="Play sound when game is detected" hint="A softer, lower cue">
                 <Switch on={c.soundOnGame} onChange={(v) => set("soundOnGame", v)} label="Play sound when game is detected" />
               </Row>
               <Row label="Clip sound" hint={c.sound === "custom" ? <span className="code">{c.soundFile}</span> : undefined}>
@@ -243,10 +244,10 @@ export function Settings({ snap, onSave, notify }: Props) {
               <Row label="Launch at login" hint="Starts in the tray when you log in. Open the window from the tray icon.">
                 <Switch on={atLogin} onChange={(v) => api.setLaunchAtLogin(v).then(setAtLogin).catch((e) => notify(String(e), "error"))} label="Launch at login" />
               </Row>
-              <Row label="Start buffer when a game launches" hint="Stops again when the game exits, unless you started it by hand.">
+              <Row label="Start buffer when a game launches" hint="Stops again when the game exits, unless you started it by hand">
                 <Switch on={c.autoStart} onChange={(v) => set("autoStart", v)} label="Auto start" />
               </Row>
-              <Row label="Open library when a game closes" hint="If you were editing a clip, the editor stays open.">
+              <Row label="Open library when a game closes" hint="If you were editing a clip, the editor stays open">
                 <Switch on={c.openOnGameExit} onChange={(v) => set("openOnGameExit", v)} label="Open library when a game closes" />
               </Row>
               <Row label="Clips folder" hint={<span className="code">{c.clipsDir}</span>}>

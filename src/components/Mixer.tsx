@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Clip } from "../lib/types";
+import { Volume2, VolumeX } from "lucide-react";
 import { api, mediaSrc } from "../lib/api";
 
 export interface Level {
@@ -108,9 +109,9 @@ export function Mixer({ labels, levels, onChange }: { labels: string[]; levels: 
     <div className="mixer" role="group" aria-label="Audio tracks">
       {levels.map((l, i) => (
         <div className="mix-row" key={i} data-muted={l.muted}>
-          <span className="mix-label mono">{labels[i]?.toUpperCase()}</span>
-          <button className="mix-mute mono" aria-pressed={l.muted} onClick={() => set(i, { muted: !l.muted })} title={l.muted ? "Unmute" : "Mute"}>
-            M
+          <span className="mix-label">{labels[i]}</span>
+          <button className="btn btn-ghost btn-icon mix-mute" aria-label={`Mute ${labels[i]}`} aria-pressed={l.muted} onClick={() => set(i, { muted: !l.muted })} title={l.muted ? "Unmute" : "Mute"}>
+            {l.muted ? <VolumeX size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
           </button>
           <input
             type="range"

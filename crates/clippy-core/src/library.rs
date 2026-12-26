@@ -51,7 +51,7 @@ pub struct Library {
 
 impl Library {
     pub fn new(root: PathBuf) -> Self {
-        let thumbs = dirs::cache_dir().unwrap_or_else(|| std::env::temp_dir()).join("clippy").join("thumbs");
+        let thumbs = dirs::cache_dir().unwrap_or_else(|| std::env::temp_dir()).join("clipguin").join("thumbs");
         Self { root, thumbs }
     }
 

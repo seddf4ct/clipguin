@@ -287,7 +287,7 @@ fn run(p: &ExportPlan, on_progress: &mut impl FnMut(f64)) -> anyhow::Result<()> 
 
 /// Where the editor's per-track audio files live (wiped on startup).
 pub fn audio_cache_root() -> PathBuf {
-    std::env::temp_dir().join("clippy-audio")
+    std::env::temp_dir().join("clipguin-audio")
 }
 
 fn audio_cache_dir(input: &Path) -> PathBuf {

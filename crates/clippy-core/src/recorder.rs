@@ -25,8 +25,8 @@ const VOICE_APPS: &[&str] = &["discord", "WEBRTC VoiceEngine", "vesktop", "webco
 pub fn audio_sources(cfg: &Config) -> Vec<(&'static str, String)> {
     let mut out = vec![];
     if cfg.capture_system_audio {
-        // Everything except voice apps and Clippy's own editor playback.
-        let mut skip: Vec<&str> = vec!["clippy"];
+        // Everything except voice apps and Clipguin's own editor playback.
+        let mut skip: Vec<&str> = vec!["clipguin"];
         if cfg.capture_voice {
             skip.extend(VOICE_APPS);
         }
@@ -331,12 +331,12 @@ mod tests {
         let s = a.join(" ");
         assert!(s.starts_with("-w portal -restore-portal-session yes -c mp4 -f 60 -r 60"));
         assert!(s.contains("-q ultra"));
-        assert!(s.contains("-a app-inverse:clippy|app-inverse:discord|"));
+        assert!(s.contains("-a app-inverse:clipguin|app-inverse:discord|"));
         assert!(s.contains(" -a default_input -a app:discord|app:WEBRTC VoiceEngine|"));
         c.capture_voice = false;
         c.mic_device = "alsa_input.usb-x".into();
         let s = build_args(&c, SessionType::Wayland, Path::new("/tmp/out")).join(" ");
-        assert!(s.contains("-a app-inverse:clippy -a device:alsa_input.usb-x -cursor"));
+        assert!(s.contains("-a app-inverse:clipguin -a device:alsa_input.usb-x -cursor"));
         let labels: Vec<_> = audio_sources(&c).into_iter().map(|(l, _)| l).collect();
         assert_eq!(labels, ["game", "mic"]);
         assert!(s.ends_with("-o /tmp/out"));
@@ -354,7 +354,7 @@ mod tests {
         assert!(s.starts_with("-w screen -c mp4 -f 30"));
         assert!(s.contains("-bm cbr -q 12000"));
         assert!(s.contains("-s 1280x720"));
-        assert!(s.contains("-a app-inverse:clippy") && !s.contains("default_input"));
+        assert!(s.contains("-a app-inverse:clipguin") && !s.contains("default_input"));
     }
 
     #[test]

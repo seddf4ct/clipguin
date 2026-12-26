@@ -47,23 +47,23 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
     <>
       <header className="topbar">
         <h1>Games</h1>
-        <span className="sub mono">{tiles.length}</span>
+        <span className="sub">{tiles.length}</span>
       </header>
       <div className="content">
-        <div className="page" style={{ maxWidth: 1100 }}>
+        <div className="page">
           {tiles.length > 0 && (
-            <div className="game-list" style={{ marginTop: 16 }}>
+            <div className="game-list">
               {tiles.map((g) => (
                 <div className="game-tile" key={g.id} onClick={() => g.clips.length && onOpenGame(g.id)} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && g.clips.length && onOpenGame(g.id)}>
                   <div className="game-cover">
                     <Cover name={g.name} cover={g.cover} steamAppId={g.steamAppId} />
                     {live?.id === g.id && (
-                      <span className="game-live"><span className="rec-dot" data-on={snap?.recorder.running} />Running</span>
+                      <span className="game-live"><span className="rec-dot" data-on={snap?.recorder.running} />Playing now</span>
                     )}
                   </div>
                   <div>
                     <div className="card-title">{g.name}</div>
-                    <div className="card-meta mono">
+                    <div className="card-meta">
                       {g.clips.length} {g.clips.length === 1 ? "clip" : "clips"}
                       {g.latest > 0 && <><span className="sep">·</span>{relativeTime(g.latest)}</>}
                     </div>
@@ -91,7 +91,7 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
                         {live.name} <span className="code">{live.exe}</span> pid <span className="mono">{live.pid}</span> via {live.source}
                       </>
                     ) : (
-                      "Nothing running that looks like a game."
+                      "Nothing running that looks like a game"
                     )}
                   </span>
                 </div>
@@ -102,7 +102,7 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
           <section className="section">
             <div className="section-head">
               <h2>Custom games</h2>
-              <p>Executables Clippy should treat as games. Match is on the file name, e.g. <span className="code">eldenring.exe</span> or <span className="code">factorio</span>.</p>
+              <p>Executables Clipguin should treat as games. Match is on the file name, e.g. <span className="code">eldenring.exe</span> or <span className="code">factorio</span>.</p>
             </div>
             <div className="rows">
               {custom.length > 0 && (
@@ -116,8 +116,8 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
                         <td>{c.name}</td>
                         <td className="mono">{c.executable}</td>
                         <td>
-                          <button className="btn btn-ghost btn-icon btn-danger" style={{ height: 22, width: 22 }} onClick={() => remove(c.executable)} title="Remove">
-                            <X size={13} />
+                          <button className="btn btn-ghost btn-icon btn-danger" onClick={() => remove(c.executable)} title={`Remove ${c.name}`}>
+                            <X size={16} strokeWidth={1.5} />
                           </button>
                         </td>
                       </tr>
@@ -128,7 +128,7 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
               <form className="row" style={{ borderTop: custom.length ? "1px solid var(--line)" : undefined }} onSubmit={(e) => { e.preventDefault(); add(name, exe); }}>
                 <input className="input" placeholder="Display name" value={name} onChange={(e) => setName(e.target.value)} style={{ width: 200 }} />
                 <input className="input mono" placeholder="game.exe or binary" value={exe} onChange={(e) => setExe(e.target.value)} style={{ flex: 1 }} />
-                <button className="btn" type="submit" disabled={!name.trim() || !exe.trim()}><Plus size={13} />Add</button>
+                <button className="btn" type="submit" disabled={!name.trim() || !exe.trim()}><Plus size={16} strokeWidth={1.5} />Add</button>
                 <button className="btn btn-ghost" type="button" onClick={() => api.runningProcesses().then(setPicking)}>Pick running…</button>
               </form>
             </div>
@@ -142,7 +142,7 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
             <div className="modal-head">
               Running programs
               <span className="spacer" style={{ flex: 1 }} />
-              <button className="btn btn-ghost btn-icon" onClick={() => setPicking(null)}><X size={14} /></button>
+              <button className="btn btn-ghost btn-icon" onClick={() => setPicking(null)} title="Close"><X size={16} strokeWidth={1.5} /></button>
             </div>
             <div className="modal-body">
               {picking.map((p) => (
@@ -156,7 +156,7 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
                   }}
                 >
                   <span className="mono" style={{ flex: 1 }}>{p.exe}</span>
-                  <span className="mono faint" style={{ fontSize: 11 }}>{p.pid}</span>
+                  <span className="mono faint">{p.pid}</span>
                 </button>
               ))}
             </div>

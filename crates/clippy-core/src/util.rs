@@ -71,7 +71,7 @@ mod tests {
     }
 }
 
-/// Spawn a child that is killed (SIGTERM) when Clippy exits for any reason,
+/// Spawn a child that is killed (SIGTERM) when Clipguin exits for any reason,
 /// including crashes and SIGKILL. `PR_SET_PDEATHSIG` fires when the spawning
 /// *thread* exits, so every spawn goes through one thread that lives for the
 /// whole process.
@@ -84,7 +84,7 @@ pub fn spawn_tied(mut cmd: std::process::Command) -> std::io::Result<std::proces
     let tx = TX.get_or_init(|| {
         let (tx, rx) = channel::<Req>();
         std::thread::Builder::new()
-            .name("clippy-spawner".into())
+            .name("clipguin-spawner".into())
             .spawn(move || {
                 for (mut c, reply) in rx {
                     let _ = reply.send(c.spawn());

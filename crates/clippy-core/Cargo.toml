@@ -1,6 +1,6 @@
 [package]
 name = "clippy-core"
-description = "Capture daemon, game watcher, clip library and FFmpeg trimmer for Clippy (no GUI deps)"
+description = "Capture daemon, game watcher, clip library and FFmpeg trimmer for Clipguin (no GUI deps)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

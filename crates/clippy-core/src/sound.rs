@@ -72,7 +72,7 @@ fn file_for(sound: &str, custom: &str) -> anyhow::Result<PathBuf> {
 
 /// The players need a real file, so the embedded sound is unpacked once.
 fn builtin((name, data): (&str, &[u8])) -> anyhow::Result<PathBuf> {
-    let dir = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("clippy/sounds");
+    let dir = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("clipguin/sounds");
     let f = dir.join(name);
     if std::fs::read(&f).ok().as_deref() != Some(data) {
         std::fs::create_dir_all(&dir)?;
@@ -81,7 +81,7 @@ fn builtin((name, data): (&str, &[u8])) -> anyhow::Result<PathBuf> {
     Ok(f)
 }
 
-/// Both players identify as "clippy", which the recorder's game track
+/// Both players identify as "clipguin", which the recorder's game track
 /// excludes, so the sound never ends up in the next clip.
 fn player_args(pipewire: bool, file: &Path, volume: u32) -> Vec<String> {
     let v = volume.min(100);
@@ -92,10 +92,10 @@ fn player_args(pipewire: bool, file: &Path, volume: u32) -> Vec<String> {
             format!("--volume={:.2}", v as f64 / 100.0),
             // Without restore-props=false WirePlumber replaces our volume with a remembered one.
             "-P".into(),
-            r#"{ "application.name": "clippy", "node.name": "clippy", "state.restore-props": false }"#.into(),
+            r#"{ "application.name": "clipguin", "node.name": "clipguin", "state.restore-props": false }"#.into(),
         ]
     } else {
-        vec!["--client-name=clippy".into(), "--latency-msec=20".into(), "--property=media.role=event".into(), format!("--volume={}", v * 65536 / 100)]
+        vec!["--client-name=clipguin".into(), "--latency-msec=20".into(), "--property=media.role=event".into(), format!("--volume={}", v * 65536 / 100)]
     };
     a.push(file.to_string_lossy().into_owned());
     a
@@ -144,11 +144,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn players_are_tagged_as_clippy() {
+    fn players_are_tagged_as_clipguin() {
         let pw = player_args(true, Path::new("/a b.wav"), 250).join(" ");
-        assert!(pw.contains("--volume=1.00") && pw.contains(r#""application.name": "clippy""#) && pw.ends_with("/a b.wav"), "{pw}");
+        assert!(pw.contains("--volume=1.00") && pw.contains(r#""application.name": "clipguin""#) && pw.ends_with("/a b.wav"), "{pw}");
         let pa = player_args(false, Path::new("/a.wav"), 50).join(" ");
-        assert!(pa.contains("--client-name=clippy") && pa.contains("--volume=32768"), "{pa}");
+        assert!(pa.contains("--client-name=clipguin") && pa.contains("--volume=32768"), "{pa}");
     }
 
     #[test]

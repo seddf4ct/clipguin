@@ -43,7 +43,7 @@ pub struct Toast {
 
 impl Toast {
     pub fn active(game: &str, trigger: &str, buffer_secs: u32) -> Self {
-        Self::new("active", format!("Clippy active \u{2022} {game}"), Some(format!("Replay {}", fmt_secs(buffer_secs))), Some(trigger.to_string()), 4000)
+        Self::new("active", format!("Clipguin active \u{2022} {game}"), Some(format!("Replay {}", fmt_secs(buffer_secs))), Some(trigger.to_string()), 4000)
     }
     pub fn saved(secs: u32) -> Self {
         Self::new("saved", format!("Clip saved ({})", fmt_secs(secs)), None, None, 2000)
@@ -91,7 +91,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     }
 
     let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
-        .title("Clippy overlay")
+        .title("Clipguin overlay")
         .inner_size(WIDTH, HEIGHT)
         .resizable(false)
         .decorations(false)
@@ -175,7 +175,7 @@ pub fn toast(app: &AppHandle, mut t: Toast) {
 
     if mode(app) == "notification" {
         let mut n = notify_rust::Notification::new();
-        n.appname("Clippy").summary(&t.title).timeout(notify_rust::Timeout::Milliseconds(t.duration_ms as u32));
+        n.appname("Clipguin").summary(&t.title).timeout(notify_rust::Timeout::Milliseconds(t.duration_ms as u32));
         if let Some(d) = t.detail.as_deref().or(t.badge.as_deref()) {
             n.body(d);
         }

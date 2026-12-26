@@ -82,7 +82,7 @@ pub fn start(allow: impl Fn(&Path) -> bool + Send + Sync + 'static) -> std::io::
     let token = random_token();
     let allow = Arc::new(allow);
     let tok = token.clone();
-    std::thread::Builder::new().name("clippy-media".into()).spawn(move || {
+    std::thread::Builder::new().name("clipguin-media".into()).spawn(move || {
         for conn in listener.incoming().flatten() {
             let allow = allow.clone();
             let tok = tok.clone();

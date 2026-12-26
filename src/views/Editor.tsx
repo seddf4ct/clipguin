@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, FolderOpen, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import type { Clip, CropRect } from "../lib/types";
+import type { Clip, CropRect, ExportRequest } from "../lib/types";
 import { api, listen, mediaSrc } from "../lib/api";
 import { bytes, relativeTime, resolution, timecode } from "../lib/format";
 import { Timeline } from "../components/Timeline";
@@ -115,6 +115,12 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
     [crop, srcW, srcH],
   );
 
+  const edit: ExportRequest = {
+    input: clip.path, start: inPt, end: outPt, crop: aspect === "off" ? null : crop,
+    volumes: levels.length ? levels.map((l) => (l.muted ? 0 : l.vol)) : null,
+  };
+  const editKey = JSON.stringify(edit);
+
   const doExport = useCallback(async () => {
     if (progress !== null) return;
     setProgress(0);
@@ -122,8 +128,7 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
       if (p.input === clip.path) setProgress(p.progress);
     });
     try {
-      const volumes = levels.length ? levels.map((l) => (l.muted ? 0 : l.vol)) : null;
-      const r = await api.exportClip({ input: clip.path, start: inPt, end: outPt, crop: aspect === "off" ? null : crop, volumes });
+      const r = await api.exportClip(JSON.parse(editKey));
       onExported(r.clip);
       notify(r.plan.mode === "copy" ? `Trimmed (stream copy) → ${r.clip.fileName}` : `Exported with ${r.plan.encoder} → ${r.clip.fileName}`);
     } catch (e) {
@@ -132,7 +137,7 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
       un();
       setProgress(null);
     }
-  }, [progress, clip.path, inPt, outPt, aspect, crop, levels, onExported, notify]);
+  }, [progress, clip.path, editKey, onExported, notify]);
 
   // Keyboard-first editing.
   useEffect(() => {
@@ -191,27 +196,26 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
     <>
       <header className="topbar">
         <button className="btn btn-ghost btn-icon" onClick={onClose} title="Back to library (Esc)">
-          <ArrowLeft size={15} strokeWidth={1.75} />
+          <ArrowLeft size={16} strokeWidth={1.5} />
         </button>
         <input
-          className="input"
-          style={{ border: "1px solid transparent", background: "none", fontWeight: 600, fontSize: 14, flex: "1 1 320px", maxWidth: 420, minWidth: 140, paddingLeft: 4 }}
+          className="input title-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={commitTitle}
           aria-label="Clip title"
         />
-        <span className="sub" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flex: "0 1 auto" }}>{clip.meta.gameName}</span>
-        <span className="spacer" style={{ flex: "1 0 8px" }} />
+        <span className="sub">{clip.meta.gameName}</span>
+        <span className="spacer" />
         <button className="btn btn-ghost btn-icon" title="Show in folder" onClick={() => api.revealClip(clip.path).catch(() => {})}>
-          <FolderOpen size={15} strokeWidth={1.75} />
+          <FolderOpen size={16} strokeWidth={1.5} />
         </button>
         <button className="btn btn-primary" onClick={doExport} disabled={progress !== null || selLen < 0.1} title="Export to the library (Ctrl+E)">
           {progress !== null ? <span className="mono">Exporting {Math.round(progress * 100)}%</span> : "Export"}
         </button>
       </header>
       <div className="content" style={{ overflow: "hidden" }}>
-        <div className="editor" style={{ ["--mixer-h" as string]: `${levels.length ? levels.length * 26 + 4 : 0}px` }}>
+        <div className="editor">
           <div className="stage">
             <div className="stage-inner">
               <video
@@ -238,18 +242,18 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
           <div className="dock">
             {progress !== null && <div className="progress"><i style={{ width: `${progress * 100}%` }} /></div>}
             <div className="transport">
-              <button className="btn btn-ghost btn-icon" onClick={() => seek(inPt)} title="Go to in point (Home)"><SkipBack size={14} strokeWidth={1.75} /></button>
+              <button className="btn btn-ghost btn-icon" onClick={() => seek(inPt)} title="Go to in point (Home)"><SkipBack size={16} strokeWidth={1.5} /></button>
               <button className="btn btn-icon" onClick={toggle} title="Play / pause (Space)">
-                {playing ? <Pause size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={2} />}
+                {playing ? <Pause size={16} strokeWidth={1.5} /> : <Play size={16} strokeWidth={1.5} />}
               </button>
-              <button className="btn btn-ghost btn-icon" onClick={() => seek(outPt)} title="Go to out point (End)"><SkipForward size={14} strokeWidth={1.75} /></button>
-              <span className="tc mono" style={{ marginLeft: 8 }}>{timecode(time)}</span>
+              <button className="btn btn-ghost btn-icon" onClick={() => seek(outPt)} title="Go to out point (End)"><SkipForward size={16} strokeWidth={1.5} /></button>
+              <span className="tc mono">{timecode(time)}</span>
               <span className="tc-dim mono">/ {timecode(duration)}</span>
               <span className="spacer" />
               <div className="inout mono">
-                <span>IN <b>{timecode(inPt)}</b></span>
-                <span>OUT <b>{timecode(outPt)}</b></span>
-                <span>LEN <b>{timecode(selLen)}</b></span>
+                <span>In <b>{timecode(inPt)}</b></span>
+                <span>Out <b>{timecode(outPt)}</b></span>
+                <span>Length <b>{timecode(selLen)}</b></span>
               </div>
             </div>
             <Timeline duration={duration} time={time} inPt={inPt} outPt={outPt} onSeek={seek} onRange={(a, b) => { setIn(a); setOut(b); }} />
@@ -259,7 +263,7 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
           <aside className="inspector">
             <section className="insp-section">
               <div className="insp-title">Source</div>
-              <dl className="kv mono">
+              <dl className="kv">
                 <dt>Resolution</dt><dd>{resolution(srcW, srcH)}</dd>
                 <dt>Frame rate</dt><dd>{fps} fps</dd>
                 <dt>Codec</dt><dd>{media?.videoCodec || "?"}</dd>
@@ -276,7 +280,7 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
                 ))}
               </div>
               {crop && aspect !== "off" && (
-                <dl className="kv mono">
+                <dl className="kv">
                   <dt>Output</dt><dd>{resolution(crop.w & ~1, crop.h & ~1)}</dd>
                   <dt>Offset</dt><dd>{crop.x}, {crop.y}</dd>
                 </dl>
@@ -288,13 +292,13 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
                 <dt>Mode</dt>
                 <dd>{cropping ? "Re-encode" : trimmed ? "Stream copy" : "Stream copy (full)"}</dd>
                 <dt>Encoder</dt>
-                <dd className="mono" style={{ fontSize: 11 }}>{cropping ? encoder || "…" : "none"}</dd>
+                <dd>{cropping ? encoder || "…" : "none"}</dd>
                 <dt>Length</dt>
-                <dd className="mono">{timecode(selLen)}</dd>
+                <dd>{timecode(selLen)}</dd>
                 <dt>Est. size</dt>
-                <dd className="mono">~{bytes(Math.round(estSize))}</dd>
+                <dd>~{bytes(Math.round(estSize))}</dd>
               </dl>
-              <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+              <p className="insp-note">
                 {cropping
                   ? "Cropping re-encodes video on the GPU. Audio tracks are copied untouched."
                   : "Trimming copies streams without re-encoding: instant and lossless. Cuts snap to the nearest keyframe."}

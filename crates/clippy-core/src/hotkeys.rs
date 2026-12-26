@@ -54,13 +54,13 @@ pub fn accelerator_to_portal(accel: &str) -> Option<String> {
 }
 
 /// A portal connection that says who we are: the name of the installed
-/// `Clippy.desktop`. Otherwise the portal guesses from how we were launched,
+/// `Clipguin.desktop`. Otherwise the portal guesses from how we were launched,
 /// and refuses some launches. ashpd's own call rejects names without a dot.
 pub async fn connect() -> zbus::Result<zbus::Connection> {
     let conn = zbus::Connection::session().await?;
     let none = std::collections::HashMap::<&str, zbus::Variant>::new();
     let registry = Some("org.freedesktop.host.portal.Registry");
-    if let Err(e) = conn.call_method(Some("org.freedesktop.portal.Desktop"), "/org/freedesktop/portal/desktop", registry, "Register", &("Clippy", none)).await {
+    if let Err(e) = conn.call_method(Some("org.freedesktop.portal.Desktop"), "/org/freedesktop/portal/desktop", registry, "Register", &("Clipguin", none)).await {
         // Older portals have no registry, and a dev build may not be installed.
         log::warn!("portal registration: {e}");
     }

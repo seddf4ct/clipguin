@@ -39,7 +39,7 @@ fn handle_ipc(cmd: &str) -> String {
 pub fn run(start_hidden: bool) {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,clippy_core=info")).init();
 
-    // Single instance: if another Clippy owns the socket, focus it and leave.
+    // Single instance: if another Clipguin owns the socket, focus it and leave.
     let sock = ipc::socket_path();
     if let Err(e) = ipc::serve(&sock, handle_ipc) {
         log::info!("{e}; focusing running instance");
@@ -47,6 +47,7 @@ pub fn run(start_hidden: bool) {
         return;
     }
 
+    clippy_core::autostart::migrate();
     let config = Config::load();
     if let Err(e) = config.save() {
         log::warn!("could not write config: {e}");
@@ -142,7 +143,7 @@ pub fn run(start_hidden: bool) {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Closing the library keeps Clippy running in the tray.
+            // Closing the library keeps Clipguin running in the tray.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     api.prevent_close();
@@ -151,7 +152,7 @@ pub fn run(start_hidden: bool) {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building Clippy")
+        .expect("error while building Clipguin")
         .run(|app, ev| {
             if let tauri::RunEvent::Exit = ev {
                 let st = app.state::<AppState>();

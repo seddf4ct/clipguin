@@ -118,7 +118,7 @@ impl Default for Config {
             capture_mic: true,
             capture_voice: true,
             mic_device: String::new(),
-            clips_dir: videos.join("Clippy"),
+            clips_dir: videos.join("Clipguin"),
             overlay_enabled: true,
             overlay_corner: Corner::TopRight,
             sound_on_save: true,
@@ -138,12 +138,20 @@ impl Config {
     pub fn path() -> PathBuf {
         dirs::config_dir()
             .unwrap_or_else(|| PathBuf::from("."))
-            .join("clippy")
+            .join("clipguin")
             .join("config.json")
     }
 
     pub fn load() -> Self {
-        Self::load_from(&Self::path())
+        let path = Self::path();
+        let old = path.parent().unwrap().with_file_name("clippy").join("config.json");
+        Self::load_renamed(&path, &old)
+    }
+
+    /// Up to 0.3.2 the app was called Clippy. Its settings are only read, never
+    /// moved: an unrelated app of that name keeps its files in the same folder.
+    fn load_renamed(path: &Path, old: &Path) -> Self {
+        Self::load_from(if path.exists() { path } else { old })
     }
 
     pub fn load_from(path: &Path) -> Self {
@@ -213,6 +221,18 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn takes_over_settings_from_clippy() {
+        let d = tempfile::tempdir().unwrap();
+        let (new, old) = (d.path().join("clipguin/config.json"), d.path().join("clippy/config.json"));
+        Config { hotkey: "F7".into(), clips_dir: "/v/Clippy".into(), ..Default::default() }.save_to(&old).unwrap();
+        let c = Config::load_renamed(&new, &old);
+        assert_eq!((c.hotkey.as_str(), c.clips_dir.as_path()), ("F7", Path::new("/v/Clippy")));
+        Config { hotkey: "F6".into(), ..c }.save_to(&new).unwrap();
+        assert_eq!(Config::load_renamed(&new, &old).hotkey, "F6");
+        assert_eq!(Config::load_from(&old).hotkey, "F7");
+    }
 
     #[test]
     fn roundtrip_and_sanitize() {

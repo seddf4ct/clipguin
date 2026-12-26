@@ -1,8 +1,8 @@
-# Clippy
+# Clipguin
 
 **Save your best gaming moments on Linux with one key.**
 
-Clippy keeps recording the last few seconds of your game in the background. When something great happens, press **F8** and that moment is saved as a clip. Then trim it, crop it for TikTok or Shorts, fix the audio levels, and export.
+Clipguin keeps recording the last few seconds of your game in the background. When something great happens, press **F8** and that moment is saved as a clip. Then trim it, crop it for TikTok or Shorts, fix the audio levels, and export.
 
 Think Medal.tv or ShadowPlay, but for Linux.
 
@@ -19,11 +19,11 @@ Think Medal.tv or ShadowPlay, but for Linux.
 
 ## Install
 
-Clippy is made for **Debian, Ubuntu and other Debian-based distros** (Linux Mint, Pop!_OS, PikaOS...). It has been tested on **KDE Plasma (Wayland)**. GNOME, Hyprland and X11 should work too.
+Clipguin is made for **Debian, Ubuntu and other Debian-based distros** (Linux Mint, Pop!_OS, PikaOS...). It has been tested on **KDE Plasma (Wayland)**. GNOME, Hyprland and X11 should work too.
 
 **1. Install the recorder and ffmpeg**
 
-Clippy uses [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/) to record. The Flatpak is the easiest way to get it:
+Clipguin uses [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/) to record. The Flatpak is the easiest way to get it:
 
 ```bash
 flatpak install flathub com.dec05eba.gpu_screen_recorder
@@ -33,24 +33,26 @@ flatpak install flathub com.dec05eba.gpu_screen_recorder
 sudo apt install ffmpeg
 ```
 
-**2. Install Clippy**
+**2. Install Clipguin**
 
-Download the latest `Clippy_x.y.z_amd64.deb` from the [Releases page](../../releases/latest), then:
+Download the latest `Clipguin_x.y.z_amd64.deb` from the [Releases page](../../releases/latest), then:
 
 ```bash
-sudo apt install ./Clippy_*_amd64.deb
+sudo apt install ./Clipguin_*_amd64.deb
 ```
 
-Open **Clippy** from your app menu.
+Open **Clipguin** from your app menu.
+
+**Coming from Clippy?** Clipguin is the new name of Clippy 0.3.2 and older. It takes over your settings and keeps using your clips folder. Remove the old app with `sudo apt remove clippy`, so the two don't fight over F8.
 
 ## First start
 
 1. **Allow screen recording.** The first time the recorder starts, your desktop asks what to share. Pick your screen and allow it to remember the choice.
-2. **Confirm the F8 shortcut.** Your desktop may ask once to allow Clippy's shortcut.
-3. **Start a game.** Clippy notices it and starts recording on its own. A small popup confirms it.
+2. **Confirm the F8 shortcut.** Your desktop may ask once to allow Clipguin's shortcut.
+3. **Start a game.** Clipguin notices it and starts recording on its own. A small popup confirms it.
 4. **Press F8** after something cool happens. The clip shows up in your Library.
 
-You can also start recording by hand with the **Start** button at the bottom left.
+You can also start recording by hand with the **Start** button at the top right.
 
 ## Editing a clip
 
@@ -85,8 +87,8 @@ In the Library: `/` search, `Enter` open, `Del` move to trash, `Ctrl+1/2/3` swit
 - **Overlay position**: which corner the popup appears in.
 - **Notification sounds**: a short sound when a clip saves (Chime, Shutter, Ping or your own file), and optionally when a game is detected.
 - **Open library when a game closes**: see your new clips right after you play. On by default.
-- **Launch at login**: start Clippy with your computer, hidden in the tray.
-- **Clips folder**: where clips are saved (default `~/Videos/Clippy`).
+- **Launch at login**: start Clipguin with your computer, hidden in the tray.
+- **Clips folder**: where clips are saved (default `~/Videos/Clipguin`).
 
 ## Troubleshooting
 
@@ -94,47 +96,47 @@ In the Library: `/` search, `Enter` open, `Del` move to trash, `Ctrl+1/2/3` swit
 Your desktop may not support app shortcuts. Add a custom shortcut in your desktop's keyboard settings that runs:
 
 ```bash
-clippy --save-clip
+clipguin --save-clip
 ```
 
 **"gpu-screen-recorder is not installed".**
-Install it (see Install above), then restart Clippy. Settings → System shows what Clippy found.
+Install it (see Install above), then restart Clipguin. Settings → System shows what Clipguin found.
 
 **The voice track is silent.**
 Voice chat is only recorded while Discord (or another supported app) is actually playing sound during the clip. Supported apps: Discord, Vesktop, WebCord, ArmCord, TeamSpeak, Mumble.
 
 **The popup is a normal notification instead of a pill (GNOME).**
-GNOME doesn't allow apps to draw popups over games, so Clippy uses a desktop notification there.
+GNOME doesn't allow apps to draw popups over games, so Clipguin uses a desktop notification there.
 
 **Where are my clips?**
-In `~/Videos/Clippy/<Game name>/`. Deleted clips go to your Trash, so you can restore them.
+In `~/Videos/Clipguin/<Game name>/`. Deleted clips go to your Trash, so you can restore them.
 
 ## Command line
 
 ```
-clippy                  open Clippy
-clippy --hidden         start in the tray
-clippy --save-clip      save a clip (bind this to a key if F8 doesn't work)
-clippy --toggle-buffer  start or stop recording
-clippy --status         show what the running Clippy is doing
+clipguin                  open Clipguin
+clipguin --hidden         start in the tray
+clipguin --save-clip      save a clip (bind this to a key if F8 doesn't work)
+clipguin --toggle-buffer  start or stop recording
+clipguin --status         show what the running Clipguin is doing
 ```
 
 ## Uninstall
 
 ```bash
-sudo apt remove clippy
+sudo apt remove clipguin
 ```
 
-Your clips stay in `~/Videos/Clippy`. Settings are in `~/.config/clippy`.
+Your clips stay in `~/Videos/Clipguin`. Settings are in `~/.config/clipguin`.
 
 ---
 
 ## For developers
 
 <details>
-<summary>Building from source and how Clippy works</summary>
+<summary>Building from source and how Clipguin works</summary>
 
-Clippy is built with [Tauri v2](https://tauri.app) (Rust) and React/TypeScript.
+Clipguin is built with [Tauri v2](https://tauri.app) (Rust) and React/TypeScript.
 
 ### Build
 
@@ -167,7 +169,7 @@ crates/clippy-core/      Core logic, no GUI dependencies
   src/autostart.rs       Launch at login
   src/sound.rs           Notification sounds (pw-play / paplay)
   src/hotkeys.rs         GlobalShortcuts portal
-  src/ipc.rs             Unix socket for `clippy --save-clip`
+  src/ipc.rs             Unix socket for `clipguin --save-clip`
 src-tauri/               Tauri app: overlay, tray, hotkey fallbacks, commands
 src/                     React UI (Library, Editor, Games, Settings)
 src/overlay/             Overlay popup UI
@@ -175,13 +177,13 @@ src/overlay/             Overlay popup UI
 
 ### How it works
 
-- **Capture**: `gpu-screen-recorder -r <secs>` keeps the encoded replay in RAM. Wayland uses the ScreenCast portal, X11 uses `-w screen`. Each audio source is its own `-a` flag, so each becomes its own track: game (`app-inverse:` all apps except voice chat and Clippy), mic, and voice (`app:` Discord and others). SIGUSR1 saves the buffer.
+- **Capture**: `gpu-screen-recorder -r <secs>` keeps the encoded replay in RAM. Wayland uses the ScreenCast portal, X11 uses `-w screen`. Each audio source is its own `-a` flag, so each becomes its own track: game (`app-inverse:` all apps except voice chat and Clipguin), mic, and voice (`app:` Discord and others). SIGUSR1 saves the buffer.
 - **Detection**: every 2 s, reads `/proc/<pid>/{comm,cmdline,exe,environ}` for your processes, looking through Wine, Proton, gamescope and Steam runtime wrappers to the real game.
 - **Overlay**: a gtk-layer-shell surface on KDE and wlroots (namespace `notification`, so KWin and tiling scripts leave it alone), a click-through window on X11, a desktop notification on GNOME.
 - **Editor playback**: WebKitGTK can't stream `asset://` video and `<video>` only plays the first audio track, so clips are served over a loopback HTTP server and each audio track is split (stream copy) and played through its own gain node, synced to the video.
 - **Export**: trims use `-c copy`; crops encode with NVENC, VAAPI or libx264, whichever works. The mixer levels are baked with `volume` + `amix` into one AAC stereo track.
 
-Config: `~/.config/clippy/config.json`. `CLIPPY_NO_PORTAL=1` skips the shortcuts portal.
+Config: `~/.config/clipguin/config.json`. `CLIPGUIN_NO_PORTAL=1` skips the shortcuts portal.
 
 </details>
 
