@@ -1,4 +1,9 @@
-# Clipguin
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/clipguin-horizontal-on-dark.svg">
+    <img src="docs/clipguin-horizontal-on-light.svg" alt="Clipguin" height="96">
+  </picture>
+</h1>
 
 **Save your best gaming moments on Linux with one key.**
 
