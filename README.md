@@ -11,6 +11,10 @@ Clipguin keeps recording the last few seconds of your game in the background. Wh
 
 Think Medal.tv or ShadowPlay, but for Linux.
 
+![The Clipguin library, with clips sorted by game](docs/library.webp)
+
+<sub>The games in these pictures are made up.</sub>
+
 ## Features
 
 - **Instant replay**: always keeps the last 15 seconds to 5 minutes. Press F8 to save it.
@@ -57,11 +61,15 @@ Open **Clipguin** from your app menu.
 3. **Start a game.** Clipguin notices it and starts recording on its own. A small popup confirms it.
 4. **Press F8** after something cool happens. The clip shows up in your Library.
 
+![A small popup in the corner of the game says: Clip saved (30s)](docs/popup.webp)
+
 You can also start recording by hand with the **Start** button at the top right.
 
 ## Editing a clip
 
 Double-click a clip in the Library to open the editor.
+
+![The Clipguin editor, trimming a clip and cropping it to 9:16](docs/editor.webp)
 
 - **Trim**: drag the handles on the timeline, or press `I` and `O` to set the start and end at the playhead.
 - **Crop**: pick a shape on the right (Free, 16:9, 9:16, 1:1, 4:5) and drag the box.
