@@ -46,6 +46,15 @@ pub fn unique_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
     p
 }
 
+/// Rename, or copy and remove when `to` is on another filesystem.
+pub fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    if std::fs::rename(from, to).is_err() {
+        std::fs::copy(from, to)?;
+        std::fs::remove_file(from)?;
+    }
+    Ok(())
+}
+
 /// Search PATH for an executable.
 pub fn which(bin: &str) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;

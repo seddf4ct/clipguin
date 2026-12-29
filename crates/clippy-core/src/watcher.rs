@@ -46,20 +46,22 @@ pub fn read_proc(proc_root: &Path, pid: u32) -> Option<ProcInfo> {
     Some(ProcInfo { pid, comm, exe, cmdline, env })
 }
 
-/// Field 22 of /proc/<pid>/stat: start time, used to detect PID reuse.
-fn start_time(proc_root: &Path, pid: u32) -> Option<u64> {
+/// Start time (field 22 of /proc/<pid>/stat) and name. The first changes when a
+/// PID is reused, the second when a launcher script `exec`s the game.
+fn identity(proc_root: &Path, pid: u32) -> Option<(u64, String)> {
     let stat = std::fs::read_to_string(proc_root.join(pid.to_string()).join("stat")).ok()?;
     // comm may contain spaces/parens; fields resume after the last ')'.
-    let rest = &stat[stat.rfind(')')? + 2..];
-    rest.split_whitespace().nth(19)?.parse().ok()
+    let (open, close) = (stat.find('(')?, stat.rfind(')')?);
+    let start = stat[close + 2..].split_whitespace().nth(19)?.parse().ok()?;
+    Some((start, stat[open + 1..close].to_string()))
 }
 
-/// Scans `/proc` and caches per-process verdicts (keyed by pid + start time),
+/// Scans `/proc` and caches per-process verdicts (keyed by pid + [`identity`]),
 /// so each process's files are read once, not every poll.
 pub struct ProcScanner {
     proc_root: std::path::PathBuf,
     uid: u32,
-    cache: HashMap<u32, (u64, Option<GameInfo>)>,
+    cache: HashMap<u32, ((u64, String), Option<GameInfo>)>,
     db_generation: u64,
 }
 
@@ -93,13 +95,13 @@ impl ProcScanner {
                 Ok(m) if m.uid() == self.uid => {}
                 _ => continue,
             }
-            let Some(st) = start_time(&self.proc_root, pid) else { continue };
+            let Some(id) = identity(&self.proc_root, pid) else { continue };
             alive.push(pid);
             let verdict = match self.cache.get(&pid) {
-                Some((t, v)) if *t == st => v.clone(),
+                Some((i, v)) if *i == id => v.clone(),
                 _ => {
                     let v = read_proc(&self.proc_root, pid).and_then(|p| db.classify(&p, steam));
-                    self.cache.insert(pid, (st, v.clone()));
+                    self.cache.insert(pid, (id, v.clone()));
                     v
                 }
             };
@@ -297,5 +299,12 @@ mod tests {
         std::fs::remove_dir_all(root.join("20")).unwrap();
         assert_eq!(s.scan(&db, None).unwrap().name, "Factorio");
         assert_eq!(s.cache.len(), 2);
+
+        // A launcher script (same pid and start time) becomes the game.
+        std::fs::remove_dir_all(root.join("30")).unwrap();
+        mk(40, "launch.sh", &["/bin/sh", "launch.sh"], "");
+        assert!(s.scan(&db, None).is_none());
+        mk(40, "factorio", &["/opt/factorio/bin/x64/factorio"], "");
+        assert_eq!(s.scan(&db, None).unwrap().name, "Factorio");
     }
 }

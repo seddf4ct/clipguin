@@ -300,8 +300,9 @@ export function Editor({ clip, onClose, onExported, onRenamed, notify }: Props) 
               </dl>
               <p className="insp-note">
                 {cropping
-                  ? "Cropping re-encodes video on the GPU. Audio tracks are copied untouched."
-                  : "Trimming copies streams without re-encoding: instant and lossless. Cuts snap to the nearest keyframe."}
+                  ? "Cropping re-encodes the video, on the GPU when possible."
+                  : "Trimming copies the video without re-encoding: instant and lossless. The start snaps to the keyframe before it."}
+                {levels.length > 1 && " Audio tracks are mixed into one."}
               </p>
             </section>
             <section className="insp-section">

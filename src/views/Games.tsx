@@ -9,7 +9,7 @@ import { Cover } from "../components/Cover";
 interface Props {
   clips: Clip[];
   snap: Snapshot | null;
-  onSaveConfig: (c: Config) => Promise<void>;
+  onSaveConfig: (c: Partial<Config>) => Promise<void>;
   onOpenGame: (id: string) => void;
 }
 
@@ -32,11 +32,11 @@ export function Games({ clips, snap, onSaveConfig, onOpenGame }: Props) {
     if (!snap || !gname.trim() || !gexe.trim()) return;
     const executable = gexe.trim().split(/[\\/]/).pop()!;
     if (custom.some((c) => c.executable.toLowerCase() === executable.toLowerCase())) return;
-    await onSaveConfig({ ...snap.config, customGames: [...custom, { name: gname.trim(), executable }] });
+    await onSaveConfig({ customGames: [...custom, { name: gname.trim(), executable }] });
     setName("");
     setExe("");
   };
-  const remove = (executable: string) => snap && onSaveConfig({ ...snap.config, customGames: custom.filter((c) => c.executable !== executable) });
+  const remove = (executable: string) => snap && onSaveConfig({ customGames: custom.filter((c) => c.executable !== executable) });
 
   // Show the running game even before it has any clips.
   const tiles = live && !groups.some((g) => g.id === live.id)

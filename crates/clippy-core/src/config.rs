@@ -1,9 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-/// Allowed replay buffer lengths in seconds (UI presets). Arbitrary values
-/// between MIN and MAX are accepted from the config file too.
-pub const BUFFER_PRESETS: &[u32] = &[15, 30, 60, 120, 300];
+/// The UI offers presets; the config file may hold any length in this range.
 pub const MIN_BUFFER_SECS: u32 = 5;
 pub const MAX_BUFFER_SECS: u32 = 600;
 
@@ -151,20 +149,34 @@ impl Config {
     /// Up to 0.3.2 the app was called Clippy. Its settings are only read, never
     /// moved: an unrelated app of that name keeps its files in the same folder.
     fn load_renamed(path: &Path, old: &Path) -> Self {
-        Self::load_from(if path.exists() { path } else { old })
+        let from = if path.exists() { path } else { old };
+        Self::load_from(from).unwrap_or_else(|e| {
+            log::warn!("config parse error in {} ({e}); using defaults", from.display());
+            // The defaults get saved over it, so keep what the user had.
+            if from == path {
+                if let Err(e) = std::fs::copy(path, path.with_extension("json.bad")) {
+                    log::warn!("could not back up the config: {e}");
+                }
+            }
+            Config::default()
+        })
     }
 
-    pub fn load_from(path: &Path) -> Self {
-        match std::fs::read_to_string(path) {
-            Ok(s) => match serde_json::from_str::<Config>(&s) {
-                Ok(c) => c.sanitized(),
-                Err(e) => {
-                    log::warn!("config parse error ({e}); using defaults");
-                    Config::default()
-                }
-            },
-            Err(_) => Config::default(),
+    /// Defaults when there is no file, an error when it can't be understood.
+    pub fn load_from(path: &Path) -> serde_json::Result<Self> {
+        match std::fs::read(path) {
+            Ok(b) => serde_json::from_slice::<Config>(&b).map(Self::sanitized),
+            Err(_) => Ok(Config::default()),
         }
+    }
+
+    /// This config with only the given (camelCase) settings changed.
+    pub fn patched(&self, changes: serde_json::Map<String, serde_json::Value>) -> serde_json::Result<Self> {
+        let mut v = serde_json::to_value(self)?;
+        for (k, x) in changes {
+            v[k] = x;
+        }
+        serde_json::from_value(v)
     }
 
     pub fn save(&self) -> anyhow::Result<()> {
@@ -231,7 +243,32 @@ mod tests {
         assert_eq!((c.hotkey.as_str(), c.clips_dir.as_path()), ("F7", Path::new("/v/Clippy")));
         Config { hotkey: "F6".into(), ..c }.save_to(&new).unwrap();
         assert_eq!(Config::load_renamed(&new, &old).hotkey, "F6");
-        assert_eq!(Config::load_from(&old).hotkey, "F7");
+        assert_eq!(Config::load_from(&old).unwrap().hotkey, "F7");
+    }
+
+    #[test]
+    fn unreadable_config_is_kept() {
+        let d = tempfile::tempdir().unwrap();
+        let (new, old) = (d.path().join("config.json"), d.path().join("old.json"));
+        let text = r#"{"hotkey": "F7", "quality": "extreme"}"#;
+        std::fs::write(&new, text).unwrap();
+        assert_eq!(Config::load_renamed(&new, &old), Config::default());
+        assert_eq!(std::fs::read_to_string(d.path().join("config.json.bad")).unwrap(), text);
+        // The old folder may be another app's: write nothing there.
+        std::fs::rename(&new, &old).unwrap();
+        std::fs::remove_file(d.path().join("config.json.bad")).unwrap();
+        Config::load_renamed(&new, &old);
+        assert_eq!(std::fs::read_dir(d.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn patches_only_what_changed() {
+        let change = |c: &Config, j| c.patched(serde_json::from_str(j).unwrap());
+        let c = change(&Config::default(), r#"{"captureMic": false}"#).unwrap();
+        let c = change(&c, r#"{"quality": "ultra", "bitrateKbps": 8000}"#).unwrap();
+        assert_eq!((c.capture_mic, c.quality, c.bitrate_kbps), (false, Quality::Ultra, Some(8000)));
+        assert_eq!(change(&c, r#"{"bitrateKbps": null}"#).unwrap().bitrate_kbps, None);
+        assert!(change(&c, r#"{"quality": "extreme"}"#).is_err());
     }
 
     #[test]
@@ -245,7 +282,7 @@ mod tests {
         c.sound = "airhorn".into();
         c.sound_volume = 400;
         c.save_to(&p).unwrap();
-        let back = Config::load_from(&p);
+        let back = Config::load_from(&p).unwrap();
         assert_eq!(back.buffer_secs, MAX_BUFFER_SECS);
         assert_eq!(back.fps, 60);
         assert_eq!(back.codec, "auto");
@@ -257,7 +294,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("c.json");
         std::fs::write(&p, r#"{"bufferSecs": 120, "hotkey": "Ctrl+Shift+S"}"#).unwrap();
-        let c = Config::load_from(&p);
+        let c = Config::load_from(&p).unwrap();
         assert_eq!(c.buffer_secs, 120);
         assert_eq!(c.hotkey, "Ctrl+Shift+S");
         assert_eq!(c.fps, 60);

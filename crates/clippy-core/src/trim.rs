@@ -2,13 +2,13 @@
 //!
 //! * Trim only  -> stream copy (`-c copy`): instant, no quality loss. Cuts
 //!   snap to the nearest preceding keyframe, which is standard for
-//!   copy-mode trimmers.
+//!   copy-mode trimmers. The mixed audio starts at that keyframe too.
 //! * Crop       -> re-encode on the GPU when possible: NVENC, then VAAPI,
 //!   then libx264.
 //! * Audio: with per-track volumes, all tracks are mixed (levels baked in)
 //!   into one AAC stereo track; otherwise they are copied untouched.
 use serde::{Deserialize, Serialize};
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
@@ -96,6 +96,23 @@ fn audio_args(volumes: Option<&[f64]>, tracks: u32) -> Vec<String> {
     s(&["-filter_complex", &f, "-map", "[aout]", "-c:a", "aac", "-b:a", "192k", "-ac", "2"])
 }
 
+/// The crop to apply; `None` when it covers the whole frame.
+fn real_crop(req: &ExportRequest, src: &MediaInfo) -> Option<CropRect> {
+    req.crop.map(|c| c.normalized(src.width.max(16), src.height.max(16))).filter(|c| !c.is_full_frame(src.width, src.height))
+}
+
+/// Where copied video really starts when cut at `t`. Re-encoded audio starts
+/// exactly at the cut, so without this the clip opens with silence.
+fn keyframe_before(input: &Path, t: f64) -> f64 {
+    let out = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0", "-read_intervals", &format!("{}%+#1", ts(t)), "-show_entries", "packet=pts_time", "-of", "csv=p=0"])
+        .arg(input)
+        .output();
+    let key = out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).lines().next()?.trim_end_matches(',').parse::<f64>().ok());
+    // Round up: a hair before the keyframe would seek to the one before it.
+    key.map_or(t, |k| ((k * 1000.0).ceil() / 1000.0).min(t))
+}
+
 fn ts(v: f64) -> String {
     format!("{:.3}", v.max(0.0))
 }
@@ -106,10 +123,6 @@ pub fn plan(req: &ExportRequest, src: &MediaInfo, encoder: &VideoEncoder, output
     let start = req.start.max(0.0);
     anyhow::ensure!(end - start >= 0.1, "selection is too short");
     let dur = end - start;
-    let crop = req
-        .crop
-        .map(|c| c.normalized(src.width.max(16), src.height.max(16)))
-        .filter(|c| !c.is_full_frame(src.width, src.height));
 
     let mut a: Vec<String> = ["-hide_banner", "-nostdin", "-y", "-progress", "pipe:1", "-nostats", "-loglevel", "error"]
         .iter()
@@ -117,7 +130,7 @@ pub fn plan(req: &ExportRequest, src: &MediaInfo, encoder: &VideoEncoder, output
         .collect();
     let mut push = |v: &[&str]| a.extend(v.iter().map(|s| s.to_string()));
 
-    let Some(c) = crop else {
+    let Some(c) = real_crop(req, src) else {
         push(&["-ss", &ts(start), "-i", &req.input.to_string_lossy(), "-t", &ts(dur)]);
         push(&["-map", "0:v:0?", "-c:v", "copy"]);
         a.extend(audio_args(req.volumes.as_deref(), src.audio_tracks));
@@ -250,7 +263,8 @@ pub fn export(req: &ExportRequest, mut on_progress: impl FnMut(f64)) -> anyhow::
     let src = probe(&req.input)?;
     let output = req.output.clone().unwrap_or_else(|| default_output(&req.input, req.crop.is_some()));
     // Stream copy needs no encoder: skip the (first-call) GPU probe.
-    let enc = if req.crop.is_some() { best_encoder() } else { VideoEncoder::Software };
+    let (enc, start) = if real_crop(req, &src).is_some() { (best_encoder(), req.start) } else { (VideoEncoder::Software, keyframe_before(&req.input, req.start)) };
+    let req = &ExportRequest { start, ..req.clone() };
     let p = plan(req, &src, &enc, output.clone())?;
     match run(&p, &mut on_progress) {
         Ok(()) => Ok(p),
@@ -266,8 +280,17 @@ pub fn export(req: &ExportRequest, mut on_progress: impl FnMut(f64)) -> anyhow::
 
 fn run(p: &ExportPlan, on_progress: &mut impl FnMut(f64)) -> anyhow::Result<()> {
     log::info!("ffmpeg {}", p.args.join(" "));
-    let mut child = Command::new("ffmpeg").args(&p.args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    let mut cmd = Command::new("ffmpeg");
+    cmd.args(&p.args).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = crate::util::spawn_tied(cmd)?;
     let stdout = child.stdout.take().unwrap();
+    // Read errors on the side: a damaged clip prints more than a pipe holds.
+    let mut stderr = child.stderr.take().unwrap();
+    let errors = std::thread::spawn(move || {
+        let mut b = Vec::new();
+        let _ = stderr.read_to_end(&mut b);
+        b
+    });
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         if let Some(us) = line.strip_prefix("out_time_us=").and_then(|v| v.parse::<f64>().ok()) {
             if p.duration > 0.0 {
@@ -277,10 +300,11 @@ fn run(p: &ExportPlan, on_progress: &mut impl FnMut(f64)) -> anyhow::Result<()> 
             on_progress(1.0);
         }
     }
-    let out = child.wait_with_output()?;
-    if !out.status.success() {
+    let status = child.wait()?;
+    let errors = errors.join().unwrap_or_default();
+    if !status.success() {
         let _ = std::fs::remove_file(&p.output);
-        anyhow::bail!("ffmpeg failed: {}", String::from_utf8_lossy(&out.stderr).trim());
+        anyhow::bail!("ffmpeg failed: {}", String::from_utf8_lossy(&errors).trim().chars().take(500).collect::<String>());
     }
     Ok(())
 }
@@ -403,5 +427,18 @@ mod tests {
         let m = j(audio_args(Some(&[1.5, 0.0, 3.0]), 3));
         assert!(m.contains("[0:a:0]volume=1.500[a0];[0:a:2]volume=2.000[a2];[a0][a2]amix=inputs=2:duration=longest:normalize=0[aout]"), "{m}");
         assert!(m.ends_with("-map [aout] -c:a aac -b:a 192k -ac 2"));
+    }
+
+    /// A damaged clip prints more errors than a pipe holds; so does this filter.
+    #[test]
+    fn long_error_output_does_not_hang() {
+        if crate::util::which("ffmpeg").is_none() {
+            return;
+        }
+        let args = "-nostdin -f lavfi -i testsrc=d=60:s=64x64 -vf showinfo -progress pipe:1 -f null -".split(' ').map(String::from).collect();
+        let p = ExportPlan { mode: "copy".into(), encoder: None, args, output: "-".into(), duration: 5.0 };
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || tx.send(run(&p, &mut |_| {}).is_ok()));
+        assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(20)), Ok(true));
     }
 }

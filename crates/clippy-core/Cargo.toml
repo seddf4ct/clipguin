@@ -12,7 +12,6 @@ anyhow.workspace = true
 dirs.workspace = true
 libc.workspace = true
 log.workspace = true
-tokio.workspace = true
 futures-util.workspace = true
 ashpd = { version = "0.14", default-features = false, features = ["tokio", "global_shortcuts"] }
 

@@ -4,9 +4,9 @@ use clippy_core::deps::{self, DepStatus};
 use clippy_core::games::{GameEntry, ProcInfo};
 use clippy_core::library::Clip;
 use clippy_core::trim::{self, ExportPlan, ExportRequest, VideoEncoder};
-use clippy_core::Config;
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -21,9 +21,12 @@ pub fn get_state(app: AppHandle) -> Snapshot {
     state::snapshot(&app)
 }
 
+/// `changes` holds only the settings that changed, so two quick clicks can't
+/// undo each other.
 #[tauri::command]
-pub fn set_config(app: AppHandle, config: Config) -> R<Snapshot> {
-    state::apply_config(&app, config)?;
+pub fn set_config(app: AppHandle, changes: serde_json::Map<String, serde_json::Value>) -> R<Snapshot> {
+    let new = app.state::<AppState>().config.lock().unwrap().patched(changes).map_err(err)?;
+    state::apply_config(&app, new)?;
     Ok(state::snapshot(&app))
 }
 
@@ -41,9 +44,11 @@ pub async fn list_clips(app: AppHandle) -> R<Vec<Clip>> {
 #[tauri::command]
 pub async fn clip_thumbnail(app: AppHandle, path: PathBuf) -> R<PathBuf> {
     tauri::async_runtime::spawn_blocking(move || {
-        let st = app.state::<AppState>();
-        let lib = st.library.lock().unwrap();
+        // One at a time, but without keeping the library from everyone else.
+        static ONE: Mutex<()> = Mutex::new(());
+        let lib = app.state::<AppState>().library.lock().unwrap().clone();
         lib.ensure_inside(&path).map_err(err)?;
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         lib.thumbnail(&path).map_err(err)
     })
     .await
@@ -81,21 +86,25 @@ struct Progress {
 }
 
 #[tauri::command]
-pub async fn export_clip(app: AppHandle, req: ExportRequest) -> R<ExportResult> {
-    {
-        let st = app.state::<AppState>();
-        st.library.lock().unwrap().ensure_inside(&req.input).map_err(err)?;
-    }
+pub async fn export_clip(app: AppHandle, mut req: ExportRequest) -> R<ExportResult> {
+    let lib = app.state::<AppState>().library.lock().unwrap().clone();
+    lib.ensure_inside(&req.input).map_err(err)?;
+    // Written out of sight: quitting halfway must not leave a broken clip.
+    let tmp = lib.export_tmp();
+    std::fs::create_dir_all(lib.incoming_dir()).map_err(err)?;
+    req.output = Some(tmp.clone());
     tauri::async_runtime::spawn_blocking(move || {
         let input = req.input.clone();
         let mut last = -1.0;
-        let plan = trim::export(&req, |p| {
+        let mut plan = trim::export(&req, |p| {
             if p - last >= 0.01 || p >= 1.0 {
                 last = p;
                 let _ = app.emit("export-progress", Progress { input: input.clone(), progress: p });
             }
         })
         .map_err(err)?;
+        plan.output = trim::default_output(&req.input, req.crop.is_some());
+        clippy_core::util::move_file(&tmp, &plan.output).map_err(err)?;
         let st = app.state::<AppState>();
         let clip = st.library.lock().unwrap().register_export(&req.input, &plan.output).map_err(err)?;
         let _ = app.emit("clip-saved", &clip);

@@ -22,35 +22,15 @@ pub fn move_to_trash_in(path: &Path, trash: &Path) -> anyhow::Result<PathBuf> {
         n += 1;
         target = format!("{name}.{n}");
     }
-    let now = unsafe {
-        let t = libc::time(std::ptr::null_mut());
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&t, &mut tm);
-        format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec)
-    };
+    let tm = crate::util::local_tm(crate::util::now_unix());
+    let now = format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     std::fs::write(
         info.join(format!("{target}.trashinfo")),
-        format!("[Trash Info]\nPath={}\nDeletionDate={now}\n", percent_encode(&abs.to_string_lossy())),
+        format!("[Trash Info]\nPath={}\nDeletionDate={now}\n", crate::media_server::percent_encode(&abs.to_string_lossy())),
     )?;
     let dest = files.join(&target);
-    if std::fs::rename(&abs, &dest).is_err() {
-        // Different filesystem: copy + remove.
-        std::fs::copy(&abs, &dest)?;
-        std::fs::remove_file(&abs)?;
-    }
+    crate::util::move_file(&abs, &dest)?;
     Ok(dest)
-}
-
-fn percent_encode(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
 }
 
 #[cfg(test)]

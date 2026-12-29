@@ -50,7 +50,7 @@ const delay = <T,>(v: T, ms = 120) => new Promise<T>((r) => setTimeout(() => r(v
 export async function mockInvoke(cmd: string, args: Record<string, unknown> = {}): Promise<unknown> {
   switch (cmd) {
     case "get_state": return delay(snapshot(), 20);
-    case "set_config": config = args.config as Config; emit("state", snapshot()); return delay(snapshot());
+    case "set_config": config = { ...config, ...(args.changes as Partial<Config>) }; emit("state", snapshot()); return delay(snapshot());
     case "list_clips": return delay([...clips].sort((a, b) => b.meta.createdAt - a.meta.createdAt));
     case "clip_thumbnail": return delay((args.path as string).replace(".mp4", ".jpg"), 60);
     case "rename_clip": {

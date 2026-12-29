@@ -153,6 +153,8 @@ pub fn save_clip(app: &AppHandle) -> Result<Clip, String> {
     if st.saving.swap(true, Ordering::SeqCst) {
         return Err("a save is already in progress".into());
     }
+    // Asked first: the game may close while the file is being written.
+    let game = st.game.lock().unwrap().clone();
     let result = (|| {
         let (raw, labels) = {
             let mut r = st.recorder.lock().unwrap();
@@ -160,7 +162,6 @@ pub fn save_clip(app: &AppHandle) -> Result<Clip, String> {
         };
         // The file is written; don't make the cue wait for ingest.
         clippy_core::sound::clip_saved(&st.config.lock().unwrap().clone());
-        let game = st.game.lock().unwrap().clone();
         let clip = st.library.lock().unwrap().ingest(&raw, game.as_ref(), labels).map_err(|e| e.to_string())?;
         Ok::<_, String>(clip)
     })();

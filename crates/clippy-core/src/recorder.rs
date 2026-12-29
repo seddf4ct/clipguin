@@ -6,7 +6,7 @@
 //! ring buffer available on Linux and works on Wayland via the ScreenCast
 //! portal (`-w portal`) or on X11 (`-w screen`).
 use crate::config::Config;
-use crate::deps::{recorder_command, SessionType};
+use crate::deps::{recorder_command, RecorderCmd, SessionType};
 use serde::Serialize;
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
@@ -166,10 +166,6 @@ impl Recorder {
         }
     }
 
-    pub fn active_config(&self) -> Option<&Config> {
-        self.active_cfg.as_ref()
-    }
-
     /// Labels of the running capture's audio tracks, in track order.
     pub fn track_labels(&self) -> Vec<String> {
         self.active_cfg.as_ref().map(|c| audio_sources(c).into_iter().map(|(l, _)| l.to_string()).collect()).unwrap_or_default()
@@ -180,6 +176,10 @@ impl Recorder {
             return Ok(());
         }
         let cmd = recorder_command().ok_or_else(|| anyhow::anyhow!("gpu-screen-recorder is not installed"))?;
+        self.start_with(cmd, cfg, session)
+    }
+
+    fn start_with(&mut self, cmd: RecorderCmd, cfg: &Config, session: SessionType) -> anyhow::Result<()> {
         std::fs::create_dir_all(&self.out_dir)?;
         let args = build_args(cfg, session, &self.out_dir);
         log::info!("starting recorder: {cmd:?} {}", args.join(" "));
@@ -355,6 +355,41 @@ mod tests {
         assert!(s.contains("-bm cbr -q 12000"));
         assert!(s.contains("-s 1280x720"));
         assert!(s.contains("-a app-inverse:clipguin") && !s.contains("default_input"));
+    }
+
+    fn wait_for(what: &str, mut ok: impl FnMut() -> bool) {
+        let end = Instant::now() + Duration::from_secs(5);
+        while !ok() {
+            assert!(Instant::now() < end, "timed out: {what}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Real process and signals, with a script in place of the recorder.
+    #[test]
+    fn saves_stops_and_reports_crashes() {
+        let t = tempfile::tempdir().unwrap();
+        let has = |f: &str| t.path().join(f).exists();
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake-recorder.sh");
+        let mut r = Recorder::new(t.path().into());
+        let start = |r: &mut Recorder| r.start_with(RecorderCmd::Native(script.clone()), &Config::default(), SessionType::X11).unwrap();
+
+        start(&mut r);
+        wait_for("start", || has("ready"));
+        for _ in 0..2 {
+            let saved = r.save(Duration::from_secs(5)).unwrap();
+            assert_eq!(saved, t.path().join("Replay.mp4"));
+            std::fs::remove_file(saved).unwrap();
+        }
+        assert!(r.status().running, "saving keeps recording");
+        r.stop();
+        assert!(has("stopped") && !r.status().running);
+        assert_eq!(r.status().last_error, None, "a normal stop is no error");
+
+        std::fs::write(t.path().join("crash"), "").unwrap();
+        start(&mut r);
+        wait_for("crash", || !r.is_running());
+        assert!(r.status().last_error.unwrap().starts_with("gpu-screen-recorder exited"));
     }
 
     #[test]

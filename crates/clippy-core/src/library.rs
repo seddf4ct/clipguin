@@ -2,7 +2,7 @@
 //! plus a `<file>.clippy.json` sidecar with game tags and probe results.
 use crate::games::GameInfo;
 use crate::trim::{probe, MediaInfo};
-use crate::util::{file_timestamp, now_millis, now_unix, sanitize_filename, unique_path};
+use crate::util::{file_timestamp, move_file, now_millis, now_unix, sanitize_filename, unique_path};
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -10,6 +10,8 @@ use std::process::{Command, Stdio};
 
 pub const UNKNOWN_GAME: &str = "Desktop";
 const INCOMING: &str = ".incoming";
+/// Unfinished exports in the incoming folder start with this.
+const EXPORT_TMP: &str = "export-";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -44,6 +46,7 @@ pub fn sidecar(p: &Path) -> PathBuf {
     PathBuf::from(s)
 }
 
+#[derive(Clone)]
 pub struct Library {
     root: PathBuf,
     thumbs: PathBuf,
@@ -66,6 +69,27 @@ impl Library {
     /// Where the recorder writes raw saves before they are filed.
     pub fn incoming_dir(&self) -> PathBuf {
         self.root.join(INCOMING)
+    }
+
+    /// Where an export is written until it is finished.
+    pub fn export_tmp(&self) -> PathBuf {
+        self.incoming_dir().join(format!("{EXPORT_TMP}{}.mp4", now_millis()))
+    }
+
+    /// Clean up after a run that ended mid-work: file finished saves (their
+    /// game is unknown by now) and delete half-written exports.
+    pub fn recover_incoming(&self) {
+        for e in std::fs::read_dir(self.incoming_dir()).into_iter().flatten().flatten() {
+            let p = e.path();
+            if e.file_name().to_string_lossy().starts_with(EXPORT_TMP) {
+                let _ = std::fs::remove_file(&p);
+            } else if p.extension().is_some_and(|x| x == "mp4") && probe(&p).is_ok_and(|m| m.width > 0) {
+                match self.ingest(&p, None, vec![]) {
+                    Ok(c) => log::info!("recovered {}", c.path.display()),
+                    Err(e) => log::warn!("could not recover {}: {e}", p.display()),
+                }
+            }
+        }
     }
 
     pub fn thumb_dir(&self) -> &Path {
@@ -148,10 +172,7 @@ impl Library {
         let dir = self.game_dir(name);
         std::fs::create_dir_all(&dir)?;
         let dest = unique_path(&dir, &format!("{} {}", sanitize_filename(name), file_timestamp(now_unix())), "mp4");
-        if std::fs::rename(raw, &dest).is_err() {
-            std::fs::copy(raw, &dest)?;
-            std::fs::remove_file(raw)?;
-        }
+        move_file(raw, &dest)?;
         let meta = ClipMeta {
             game_id: game.map(|g| g.id.clone()).unwrap_or_else(|| crate::games::slug(UNKNOWN_GAME)),
             game_name: name.to_string(),
@@ -196,7 +217,10 @@ impl Library {
         crate::trash::move_to_trash(p)?;
         let sc = sidecar(p);
         if sc.exists() {
-            let _ = std::fs::remove_file(sc);
+            // It holds the title, game and track names of a restored clip.
+            if let Err(e) = crate::trash::move_to_trash(&sc) {
+                log::warn!("could not trash {}: {e}", sc.display());
+            }
         }
         Ok(())
     }

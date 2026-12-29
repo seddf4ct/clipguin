@@ -41,7 +41,6 @@ export function groupByGame(clips: Clip[]): Group[] {
 
 export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, snap, notify }: Props) {
   const [q, setQ] = useState("");
-  const [focused, setFocused] = useState<string | null>(null);
   const search = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
@@ -52,7 +51,6 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
   }, [clips, q, gameFilter]);
   const groups = useMemo(() => groupByGame(filtered), [filtered]);
   const allGroups = useMemo(() => groupByGame(clips ?? []), [clips]);
-  const flat = useMemo(() => groups.flatMap((g) => g.clips), [groups]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -60,19 +58,12 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
       if (e.key === "/" && !typing) {
         e.preventDefault();
         search.current?.focus();
-        return;
       }
-      if (typing) {
-        if (e.key === "Escape") (e.target as HTMLInputElement).blur();
-        return;
-      }
-      const sel = flat.find((c) => c.path === focused);
-      if (e.key === "Enter" && sel) onOpen(sel);
-      if (e.key === "Delete" && sel) trash(sel);
+      if (typing && e.key === "Escape") (e.target as HTMLInputElement).blur();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   async function trash(c: Clip) {
     try {
@@ -131,7 +122,11 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
                       key={c.path}
                       className="card"
                       tabIndex={0}
-                      onFocus={() => setFocused(c.path)}
+                      onKeyDown={(e) => {
+                        // Enter on the trash button belongs to the button.
+                        if (e.key === "Enter" && e.target === e.currentTarget) onOpen(c);
+                        if (e.key === "Delete") trash(c);
+                      }}
                       onDoubleClick={() => onOpen(c)}
                       onClick={() => onOpen(c)}
                       aria-label={c.title}

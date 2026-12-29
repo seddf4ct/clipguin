@@ -87,6 +87,7 @@ pub fn run(start_hidden: bool) {
             let _ = APP.set(handle.clone());
             let st = app.state::<AppState>();
             state::allow_asset_dirs(&handle);
+            st.library.lock().unwrap().recover_incoming();
 
             // Clip playback over loopback HTTP (WebKitGTK can't stream asset://).
             let h_media = handle.clone();
@@ -134,6 +135,9 @@ pub fn run(start_hidden: bool) {
                     tokio::time::sleep(Duration::from_secs(2)).await;
                     let s = h3.state::<AppState>().recorder.lock().unwrap().status();
                     if last.as_ref() != Some(&s) {
+                        if let Some(e) = &s.last_error {
+                            overlay::toast(&h3, overlay::Toast::error("Recording stopped", e));
+                        }
                         let _ = h3.emit("recorder-status", &s);
                         tray::refresh(&h3);
                         last = Some(s);

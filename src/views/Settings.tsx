@@ -23,7 +23,7 @@ const CORNERS: Corner[] = ["top-left", "top-right", "bottom-left", "bottom-right
 
 interface Props {
   snap: Snapshot;
-  onSave: (c: Config) => Promise<void>;
+  onSave: (c: Partial<Config>) => Promise<void>;
   notify: (t: string, k?: "info" | "error") => void;
 }
 
@@ -52,7 +52,7 @@ const SOUNDS: { id: Sound; label: string }[] = [
 
 export function Settings({ snap, onSave, notify }: Props) {
   const c = snap.config;
-  const set = <K extends keyof Config>(k: K, v: Config[K]) => onSave({ ...c, [k]: v });
+  const set = <K extends keyof Config>(k: K, v: Config[K]) => onSave({ [k]: v });
   const [deps, setDeps] = useState<Deps | null>(null);
   const [mics, setMics] = useState<AudioDevice[]>([]);
   const [vol, setVol] = useState(c.soundVolume);
@@ -208,7 +208,7 @@ export function Settings({ snap, onSave, notify }: Props) {
                       onClick={async () => {
                         if (s.id !== "custom") return set("sound", s.id);
                         const f = await pickSoundFile(c.soundFile);
-                        if (f) onSave({ ...c, sound: "custom", soundFile: f });
+                        if (f) onSave({ sound: "custom", soundFile: f });
                       }}
                     >
                       {s.label}

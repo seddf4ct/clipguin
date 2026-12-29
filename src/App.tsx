@@ -17,7 +17,7 @@ export function App() {
   const [gameFilter, setGameFilter] = useState<string | null>(null);
 
   const saveConfig = useCallback(
-    async (c: Config) => {
+    async (c: Partial<Config>) => {
       try {
         setSnap(await api.setConfig(c));
       } catch (e) {

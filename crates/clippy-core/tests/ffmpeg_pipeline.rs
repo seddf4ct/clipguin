@@ -105,6 +105,15 @@ fn pipeline() {
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "aac,2");
         assert_eq!(lib.register_export(&clip.path, &plan.output).unwrap().meta.audio_labels, ["mix"]);
     }
+    // Copied video starts at the keyframe before the cut. So must the sound.
+    let req = ExportRequest { input: clip.path.clone(), output: None, start: 1.9, end: 4.0, crop: None, volumes: Some(vec![1.0, 1.0]) };
+    let plan = trim::export(&req, |_| {}).unwrap();
+    let out = Command::new("ffprobe").args(["-v", "error", "-show_entries", "stream=start_time,duration", "-of", "csv=p=0"]).arg(&plan.output).output().unwrap();
+    for l in String::from_utf8_lossy(&out.stdout).lines() {
+        let (start, dur) = l.split_once(',').map(|(a, b)| (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())).unwrap();
+        assert!(start < 0.1 && (dur - 3.0).abs() < 0.1, "stream starts at {start} and lasts {dur}");
+    }
+
     // Original untouched.
     assert_eq!(trim::probe(&clip.path).unwrap().audio_tracks, 2);
 
@@ -112,4 +121,23 @@ fn pipeline() {
     let renamed = lib.set_title(&clip.path, "Malenia no-hit").unwrap();
     assert_eq!(renamed.title, "Malenia no-hit");
     assert!(lib.ensure_inside(Path::new("/etc/passwd")).is_err());
+}
+
+#[test]
+fn recovers_work_cut_short() {
+    if !have_ffmpeg() {
+        return;
+    }
+    let t = tempfile::tempdir().unwrap();
+    let lib = Library::with_thumb_dir(t.path().join("Clipguin"), t.path().join("thumbs"));
+    lib.recover_incoming(); // no folder yet
+    let dir = lib.incoming_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    make_clip(&dir.join("Replay.mp4"));
+    std::fs::write(dir.join("Broken.mp4"), "half").unwrap();
+    std::fs::write(lib.export_tmp(), "half").unwrap();
+    lib.recover_incoming();
+    assert_eq!(lib.scan().len(), 1);
+    let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
+    assert_eq!(left, ["Broken.mp4"], "never delete a save we can't read");
 }

@@ -9,15 +9,6 @@ export function timecode(sec: number, withFrac = true): string {
   return `${base}.${String(cs).padStart(2, "0")}`;
 }
 
-export function duration(sec: number): string {
-  if (sec >= 60) {
-    const m = Math.floor(sec / 60);
-    const s = Math.round(sec % 60);
-    return s ? `${m}m ${s}s` : `${m}m`;
-  }
-  return `${Math.round(sec)}s`;
-}
-
 export function bufferLabel(sec: number): string {
   return sec >= 60 && sec % 60 === 0 ? `${sec / 60}m` : `${sec}s`;
 }

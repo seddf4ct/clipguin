@@ -572,12 +572,11 @@ dependencies = [
 
 [[package]]
 name = "clipguin"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "clippy-core",
  "env_logger",
- "futures-util",
  "gtk",
  "gtk-layer-shell",
  "libc",
@@ -596,7 +595,7 @@ dependencies = [
 
 [[package]]
 name = "clippy-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "ashpd",
@@ -608,7 +607,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "tokio",
 ]
 
 [[package]]

@@ -18,7 +18,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 
 export const api = {
   getState: () => call<Snapshot>("get_state"),
-  setConfig: (config: Config) => call<Snapshot>("set_config", { config }),
+  setConfig: (changes: Partial<Config>) => call<Snapshot>("set_config", { changes }),
   listClips: () => call<Clip[]>("list_clips"),
   clipThumbnail: (path: string) => call<string>("clip_thumbnail", { path }),
   renameClip: (path: string, title: string) => call<Clip>("rename_clip", { path, title }),
