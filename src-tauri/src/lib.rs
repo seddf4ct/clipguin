@@ -152,6 +152,7 @@ pub fn run(start_hidden: bool) {
                 if window.label() == "main" {
                     api.prevent_close();
                     let _ = window.hide();
+                    let _ = window.emit("show-library", ());
                 }
             }
         })

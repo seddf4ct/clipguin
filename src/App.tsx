@@ -44,9 +44,10 @@ export function App() {
     }
   }, [snap, setSnap, show]);
 
-  // The game closed. An open editor stays: leaving it would lose the edit.
+  // The game or the window closed: next time you see the app, it's the library.
   useEffect(() => {
     const un = listen("show-library", () => {
+      setEditing(null);
       setGameFilter(null);
       setView("library");
     });
