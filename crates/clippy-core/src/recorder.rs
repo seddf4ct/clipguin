@@ -236,6 +236,7 @@ impl Recorder {
         self.saved_rx = None;
         self.started = None;
         self.active_cfg = None;
+        self.last_error = None;
     }
 
     /// Restart with new settings (ring buffer length is fixed per process).
@@ -311,6 +312,7 @@ fn newest_mp4_since(dir: &Path, since: SystemTime) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter(|e| e.path().extension().map(|x| x == "mp4").unwrap_or(false))
+        .filter(|e| !e.file_name().to_string_lossy().starts_with(crate::library::EXPORT_TMP))
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
         .filter(|(m, _)| *m >= since)
         .max_by_key(|(m, _)| *m)
@@ -381,6 +383,9 @@ mod tests {
             assert_eq!(saved, t.path().join("Replay.mp4"));
             std::fs::remove_file(saved).unwrap();
         }
+        std::fs::write(t.path().join("mute"), "").unwrap();
+        std::fs::write(t.path().join("export-1.mp4"), "half").unwrap();
+        assert!(r.save(Duration::from_millis(200)).is_err(), "an unfinished export is not the clip");
         assert!(r.status().running, "saving keeps recording");
         r.stop();
         assert!(has("stopped") && !r.status().running);
@@ -390,6 +395,8 @@ mod tests {
         start(&mut r);
         wait_for("crash", || !r.is_running());
         assert!(r.status().last_error.unwrap().starts_with("gpu-screen-recorder exited"));
+        r.stop();
+        assert_eq!(r.status().last_error, None, "reported once, not again when the game closes");
     }
 
     #[test]

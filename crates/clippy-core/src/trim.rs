@@ -104,11 +104,16 @@ fn real_crop(req: &ExportRequest, src: &MediaInfo) -> Option<CropRect> {
 /// Where copied video really starts when cut at `t`. Re-encoded audio starts
 /// exactly at the cut, so without this the clip opens with silence.
 fn keyframe_before(input: &Path, t: f64) -> f64 {
+    // `+`: counted from the file's own start, which is not always 0.
     let out = Command::new("ffprobe")
-        .args(["-v", "error", "-select_streams", "v:0", "-read_intervals", &format!("{}%+#1", ts(t)), "-show_entries", "packet=pts_time", "-of", "csv=p=0"])
+        .args(["-v", "error", "-select_streams", "v:0", "-read_intervals", &format!("+{}%+#1", ts(t)), "-show_entries", "packet=pts_time:format=start_time", "-of", "csv=p=0"])
         .arg(input)
         .output();
-    let key = out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).lines().next()?.trim_end_matches(',').parse::<f64>().ok());
+    let key = out.ok().and_then(|o| {
+        let s = String::from_utf8_lossy(&o.stdout);
+        let mut n = s.lines().map(|l| l.trim_end_matches(',').parse::<f64>().ok());
+        Some(n.next()?? - n.next()??)
+    });
     // Round up: a hair before the keyframe would seek to the one before it.
     key.map_or(t, |k| ((k * 1000.0).ceil() / 1000.0).min(t))
 }

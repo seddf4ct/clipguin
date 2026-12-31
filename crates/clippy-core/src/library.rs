@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 pub const UNKNOWN_GAME: &str = "Desktop";
 const INCOMING: &str = ".incoming";
 /// Unfinished exports in the incoming folder start with this.
-const EXPORT_TMP: &str = "export-";
+pub(crate) const EXPORT_TMP: &str = "export-";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]

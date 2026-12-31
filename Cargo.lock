@@ -572,7 +572,7 @@ dependencies = [
 
 [[package]]
 name = "clipguin"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "clippy-core",
@@ -595,7 +595,7 @@ dependencies = [
 
 [[package]]
 name = "clippy-core"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "ashpd",

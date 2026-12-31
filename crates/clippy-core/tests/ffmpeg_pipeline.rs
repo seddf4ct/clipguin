@@ -106,12 +106,17 @@ fn pipeline() {
         assert_eq!(lib.register_export(&clip.path, &plan.output).unwrap().meta.audio_labels, ["mix"]);
     }
     // Copied video starts at the keyframe before the cut. So must the sound.
-    let req = ExportRequest { input: clip.path.clone(), output: None, start: 1.9, end: 4.0, crop: None, volumes: Some(vec![1.0, 1.0]) };
-    let plan = trim::export(&req, |_| {}).unwrap();
-    let out = Command::new("ffprobe").args(["-v", "error", "-show_entries", "stream=start_time,duration", "-of", "csv=p=0"]).arg(&plan.output).output().unwrap();
-    for l in String::from_utf8_lossy(&out.stdout).lines() {
-        let (start, dur) = l.split_once(',').map(|(a, b)| (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())).unwrap();
-        assert!(start < 0.1 && (dur - 3.0).abs() < 0.1, "stream starts at {start} and lasts {dur}");
+    // Also when the file's own clock does not start at 0.
+    let shifted = t.path().join("shifted.mp4");
+    assert!(Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(&clip.path).args(["-map", "0", "-c", "copy", "-output_ts_offset", "1.4"]).arg(&shifted).status().unwrap().success());
+    for input in [clip.path.clone(), shifted] {
+        let req = ExportRequest { input, output: None, start: 1.9, end: 4.0, crop: None, volumes: Some(vec![1.0, 1.0]) };
+        let plan = trim::export(&req, |_| {}).unwrap();
+        let out = Command::new("ffprobe").args(["-v", "error", "-show_entries", "stream=start_time,duration", "-of", "csv=p=0"]).arg(&plan.output).output().unwrap();
+        for l in String::from_utf8_lossy(&out.stdout).lines() {
+            let (start, dur) = l.split_once(',').map(|(a, b)| (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())).unwrap();
+            assert!(start < 0.1 && (dur - 3.0).abs() < 0.1, "stream starts at {start} and lasts {dur}");
+        }
     }
 
     // Original untouched.
