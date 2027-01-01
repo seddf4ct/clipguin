@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FolderOpen, Search, Trash2 } from "lucide-react";
 import type { Clip, Snapshot } from "../lib/types";
 import { api } from "../lib/api";
-import { bytes, clipLabel, relativeTime, timecode } from "../lib/format";
+import { bytes, clipLabel, relativeTime, resolution, timecode } from "../lib/format";
 import { Thumb } from "../components/Thumb";
 import { Cover } from "../components/Cover";
 import { Keys } from "../components/Kbd";
 import { Mark, PlayMark } from "../components/Logo";
+import { ShotViewer } from "../components/ShotViewer";
 
 interface Props {
+  /** Show screenshots instead of clips. */
+  shots?: boolean;
   clips: Clip[] | null;
   gameFilter: string | null;
   onGameFilter: (id: string | null) => void;
@@ -39,7 +42,11 @@ export function groupByGame(clips: Clip[]): Group[] {
   return [...m.values()].sort((a, b) => b.latest - a.latest);
 }
 
-export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, snap, notify }: Props) {
+export function Library({ shots = false, clips, gameFilter, onGameFilter, onOpen, onChanged, snap, notify }: Props) {
+  const noun = shots ? "screenshot" : "clip";
+  const [viewing, setViewing] = useState<Clip | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
+  const open = shots ? setViewing : onOpen;
   const [q, setQ] = useState("");
   const search = useRef<HTMLInputElement>(null);
 
@@ -80,8 +87,8 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
   return (
     <>
       <header className="topbar">
-        <h1>Library</h1>
-        <span className="sub">{filtered.length} {filtered.length === 1 ? "clip" : "clips"}, {bytes(total)}</span>
+        <h1>{shots ? "Screenshots" : "Library"}</h1>
+        <span className="sub">{filtered.length} {noun}{filtered.length === 1 ? "" : "s"}, {bytes(total)}</span>
         <span className="spacer" />
         <select className="select" value={gameFilter ?? ""} onChange={(e) => onGameFilter(e.target.value || null)} aria-label="Filter by game">
           <option value="">All games</option>
@@ -91,7 +98,7 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
         </select>
         <div className="search">
           <Search size={16} strokeWidth={1.5} />
-          <input ref={search} className="input" placeholder="Search" aria-label="Search clips" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input ref={search} className="input" placeholder="Search" aria-label={`Search ${noun}s`} value={q} onChange={(e) => setQ(e.target.value)} />
           {!q && <span className="kbd">/</span>}
         </div>
         {snap && (
@@ -102,9 +109,9 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
       </header>
       <div className="content">
         {clips === null ? null : clips.length === 0 ? (
-          <EmptyLibrary snap={snap} />
+          <EmptyLibrary snap={snap} shots={shots} />
         ) : filtered.length === 0 ? (
-          <div className="empty"><div className="empty-inner"><h2>No clips match</h2><p>Try another name or pick a different game</p></div></div>
+          <div className="empty"><div className="empty-inner"><h2>No {noun}s match</h2><p>Try another name or pick a different game</p></div></div>
         ) : (
           <div className="lib">
             {groups.map((g) => (
@@ -124,18 +131,17 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
                       tabIndex={0}
                       onKeyDown={(e) => {
                         // Enter on the trash button belongs to the button.
-                        if (e.key === "Enter" && e.target === e.currentTarget) onOpen(c);
+                        if (e.key === "Enter" && e.target === e.currentTarget) open(c);
                         if (e.key === "Delete") trash(c);
                       }}
-                      onDoubleClick={() => onOpen(c)}
-                      onClick={() => onOpen(c)}
+                      onClick={() => open(c)}
                       aria-label={c.title}
                     >
                       <div className="card-thumb">
                         <Thumb path={c.path} />
-                        <span className="card-play"><PlayMark size={24} /></span>
+                        {!shots && <span className="card-play"><PlayMark size={24} /></span>}
                         {c.meta.origin === "export" && <span className="card-origin">Edited</span>}
-                        {c.meta.media && <span className="card-dur mono">{timecode(c.meta.media.duration, false)}</span>}
+                        {!shots && c.meta.media && <span className="card-dur mono">{timecode(c.meta.media.duration, false)}</span>}
                       </div>
                       <div className="card-body">
                         <div className="card-text">
@@ -147,7 +153,7 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
                           {c.meta.media && (
                             <>
                               <span className="sep">·</span>
-                              <span>{c.meta.media.height}p{Math.round(c.meta.media.fps)}</span>
+                              <span>{shots ? resolution(c.meta.media.width, c.meta.media.height) : `${c.meta.media.height}p${Math.round(c.meta.media.fps)}`}</span>
                             </>
                           )}
                           </div>
@@ -172,11 +178,26 @@ export function Library({ clips, gameFilter, onGameFilter, onOpen, onChanged, sn
           </div>
         )}
       </div>
+      {viewing && <ShotViewer shot={viewing} onClose={closeViewer} />}
     </>
   );
 }
 
-function EmptyLibrary({ snap }: { snap: Snapshot | null }) {
+function EmptyLibrary({ snap, shots }: { snap: Snapshot | null; shots: boolean }) {
+  if (shots) {
+    return (
+      <div className="empty">
+        <div className="empty-inner">
+          <Mark size={64} />
+          <h2>No screenshots yet</h2>
+          <p>Press <Keys accel={snap?.hotkey.screenshotTrigger || snap?.config.screenshotHotkey || "F7"} /> in a game to save a picture of your screen.</p>
+          <p className="faint">
+            You can also bind <span className="code">clipguin --screenshot</span> in your desktop's shortcut settings.
+          </p>
+        </div>
+      </div>
+    );
+  }
   const key = snap?.hotkey.trigger || snap?.config.hotkey || "F8";
   return (
     <div className="empty">

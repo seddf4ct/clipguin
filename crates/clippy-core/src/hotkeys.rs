@@ -1,4 +1,4 @@
-//! Global "Save clip" shortcut through the xdg-desktop-portal GlobalShortcuts
+//! Global shortcuts through the xdg-desktop-portal GlobalShortcuts
 //! interface (KDE Plasma, GNOME 48+, Hyprland via xdph). X11 fallback lives
 //! in the Tauri app (tauri-plugin-global-shortcut).
 use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
@@ -6,6 +6,7 @@ use ashpd::zbus;
 use futures_util::StreamExt;
 
 pub const SAVE_CLIP_ID: &str = "save-clip";
+pub const SCREENSHOT_ID: &str = "screenshot";
 
 /// `Ctrl+Shift+F8` -> `CTRL+SHIFT+F8` (freedesktop shortcuts spec: upper-case
 /// modifiers, XKB keysym names for keys; letters are lower-case keysyms).
@@ -67,31 +68,24 @@ pub async fn connect() -> zbus::Result<zbus::Connection> {
     Ok(conn)
 }
 
-/// Bind the shortcut and forward activations. Runs until the portal session
+/// Bind the (id, description, accelerator) shortcuts and forward activations. Runs until the portal session
 /// ends or the task is aborted (drop the JoinHandle via `abort()` to rebind).
 pub async fn run_portal(
-    accel: String,
-    on_bound: impl Fn(String) + Send + 'static,
-    on_activate: impl Fn() + Send + 'static,
+    wanted: [(&'static str, &'static str, String); 2],
+    on_bound: impl Fn([String; 2]) + Send + 'static,
+    on_activate: impl Fn(&str) + Send + 'static,
 ) -> anyhow::Result<()> {
     let portal = GlobalShortcuts::with_connection(connect().await?).await?;
     let session = portal.create_session(Default::default()).await?;
-    let trigger = accelerator_to_portal(&accel);
-    let shortcut = NewShortcut::new(SAVE_CLIP_ID, "Save the last N seconds as a clip").preferred_trigger(trigger.as_deref());
-    let bound = portal.bind_shortcuts(&session, &[shortcut], None, Default::default()).await?.response()?;
-    let desc = bound
-        .shortcuts()
-        .iter()
-        .find(|s| s.id() == SAVE_CLIP_ID)
-        .map(|s| s.trigger_description().to_string())
-        .unwrap_or_default();
-    log::info!("portal shortcut bound: {desc:?}");
-    on_bound(desc);
+    let shortcuts = wanted.each_ref().map(|(id, desc, accel)| NewShortcut::new(*id, *desc).preferred_trigger(accelerator_to_portal(accel).as_deref()));
+    let bound = portal.bind_shortcuts(&session, &shortcuts, None, Default::default()).await?.response()?;
+    // What the desktop really bound, in the order asked.
+    let triggers = wanted.each_ref().map(|(id, ..)| bound.shortcuts().iter().find(|s| s.id() == *id).map(|s| s.trigger_description().to_string()).unwrap_or_default());
+    log::info!("portal shortcuts bound: {triggers:?}");
+    on_bound(triggers);
     let mut activated = portal.receive_activated().await?;
     while let Some(a) = activated.next().await {
-        if a.shortcut_id() == SAVE_CLIP_ID {
-            on_activate();
-        }
+        on_activate(a.shortcut_id());
     }
     Ok(())
 }

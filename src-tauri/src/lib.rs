@@ -19,6 +19,10 @@ fn handle_ipc(cmd: &str) -> String {
             Ok(c) => format!("ok {}", c.path.display()),
             Err(e) => format!("err {e}"),
         },
+        "screenshot" => match state::take_screenshot(app) {
+            Ok(c) => format!("ok {}", c.path.display()),
+            Err(e) => format!("err {e}"),
+        },
         "toggle-buffer" => match state::toggle_buffer(app) {
             Ok(running) => format!("ok {}", if running { "running" } else { "stopped" }),
             Err(e) => format!("err {e}"),

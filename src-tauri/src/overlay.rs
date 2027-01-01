@@ -48,6 +48,9 @@ impl Toast {
     pub fn saved(secs: u32) -> Self {
         Self::new("saved", format!("Clip saved ({})", fmt_secs(secs)), None, None, 2000)
     }
+    pub fn screenshot() -> Self {
+        Self::new("saved", "Screenshot saved".into(), None, None, 2000)
+    }
     pub fn error(title: &str, msg: &str) -> Self {
         Self::new("error", title.into(), Some(msg.chars().take(80).collect()), None, 3000)
     }

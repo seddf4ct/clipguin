@@ -90,7 +90,7 @@ pub async fn export_clip(app: AppHandle, mut req: ExportRequest) -> R<ExportResu
     let lib = app.state::<AppState>().library.lock().unwrap().clone();
     lib.ensure_inside(&req.input).map_err(err)?;
     // Written out of sight: quitting halfway must not leave a broken clip.
-    let tmp = lib.export_tmp();
+    let tmp = lib.export_tmp("mp4");
     std::fs::create_dir_all(lib.incoming_dir()).map_err(err)?;
     req.output = Some(tmp.clone());
     tauri::async_runtime::spawn_blocking(move || {

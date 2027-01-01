@@ -10,6 +10,7 @@ USAGE:
     clipguin                 Start Clipguin (or focus the running instance)
     clipguin --hidden        Start minimized to the tray
     clipguin --save-clip     Save the replay buffer of the running instance
+    clipguin --screenshot    Take a screenshot with the running instance
     clipguin --toggle-buffer Start/stop the replay buffer
     clipguin --status        Print the running instance's status
 
@@ -34,6 +35,7 @@ fn main() {
     for a in &args {
         match a.as_str() {
             "--save-clip" => remote("save-clip"),
+            "--screenshot" => remote("screenshot"),
             "--toggle-buffer" => remote("toggle-buffer"),
             "--status" => remote("status"),
             "-h" | "--help" => {

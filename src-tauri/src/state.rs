@@ -1,5 +1,5 @@
 use crate::{hotkey, overlay, tray};
-use clippy_core::deps::{session_type, SessionType};
+use clippy_core::deps::{recorder_command, session_type, SessionType};
 use clippy_core::library::{Clip, Library};
 use clippy_core::recorder::{Recorder, RecorderStatus};
 use clippy_core::watcher::{WatchEvent, WatcherHandle};
@@ -17,6 +17,8 @@ pub struct HotkeyStatus {
     pub backend: String,
     /// What the desktop actually bound (portal), or our accelerator.
     pub trigger: String,
+    /// The same for screenshots. Empty when its key could not be bound.
+    pub screenshot_trigger: String,
     pub error: Option<String>,
 }
 
@@ -28,7 +30,7 @@ pub struct AppState {
     pub game: Mutex<Option<GameInfo>>,
     pub hotkey: Mutex<HotkeyStatus>,
     pub hotkey_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
-    pub x11_shortcut: Mutex<Option<String>>,
+    pub x11_shortcuts: Mutex<Vec<String>>,
     pub watcher: Mutex<Option<WatcherHandle>>,
     /// Buffer was started by hand: keep it running when a game exits.
     pub manual: AtomicBool,
@@ -48,7 +50,7 @@ impl AppState {
             game: Mutex::new(None),
             hotkey: Mutex::new(HotkeyStatus::default()),
             hotkey_task: Mutex::new(None),
-            x11_shortcut: Mutex::new(None),
+            x11_shortcuts: Mutex::new(vec![]),
             watcher: Mutex::new(None),
             manual: AtomicBool::new(false),
             saving: AtomicBool::new(false),
@@ -180,6 +182,36 @@ pub fn save_clip(app: &AppHandle) -> Result<Clip, String> {
     result
 }
 
+/// Save the screen as an image under the current game, confirm.
+pub fn take_screenshot(app: &AppHandle) -> Result<Clip, String> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let Ok(_one) = ONE.try_lock() else { return Err("a screenshot is already in progress".into()) };
+    let st = app.state::<AppState>();
+    let game = st.game.lock().unwrap().clone();
+    let lib = st.library.lock().unwrap().clone();
+    let tmp = lib.export_tmp("png");
+    let result = (|| {
+        std::fs::create_dir_all(lib.incoming_dir())?;
+        let cmd = recorder_command().ok_or_else(|| anyhow::anyhow!("gpu-screen-recorder is not installed"))?;
+        clippy_core::recorder::screenshot(&cmd, st.session, &tmp)?;
+        clippy_core::sound::clip_saved(&st.config.lock().unwrap().clone());
+        lib.ingest(&tmp, game.as_ref(), vec![])
+    })()
+    .map_err(|e| e.to_string());
+    match &result {
+        Ok(shot) => {
+            overlay::toast(app, overlay::Toast::screenshot());
+            let _ = app.emit("clip-saved", shot);
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            log::warn!("screenshot failed: {e}");
+            overlay::toast(app, overlay::Toast::error("Screenshot not saved", e));
+        }
+    }
+    result
+}
+
 pub fn on_watch_event(app: &AppHandle, ev: WatchEvent) {
     let st = app.state::<AppState>();
     match &ev {
@@ -246,7 +278,7 @@ pub fn apply_config(app: &AppHandle, new: Config) -> Result<(), String> {
     if needs_restart {
         st.recorder.lock().unwrap().restart(&new, st.session).map_err(|e| e.to_string())?;
     }
-    if old.hotkey != new.hotkey {
+    if old.hotkey != new.hotkey || old.screenshot_hotkey != new.screenshot_hotkey {
         hotkey::rebind(app);
     }
     emit_state(app);

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { TopBar, type View } from "./components/TopBar";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { NAV, Sidebar, type View } from "./components/Sidebar";
 import { Library } from "./views/Library";
 import { Editor } from "./views/Editor";
 import { Games } from "./views/Games";
@@ -10,11 +10,21 @@ import type { Clip, Config } from "./lib/types";
 
 export function App() {
   const [snap, setSnap] = useSnapshot();
-  const { clips, refresh, setClips } = useClips();
+  const { clips: files, refresh, setClips } = useClips();
+  const [clips, shots] = useMemo(() => {
+    const of = (shot: boolean) => files?.filter((c) => (c.meta.origin === "screenshot") === shot) ?? null;
+    return [of(false), of(true)];
+  }, [files]);
   const { notice, show } = useNotice();
   const [view, setView] = useState<View>("library");
   const [editing, setEditing] = useState<Clip | null>(null);
   const [gameFilter, setGameFilter] = useState<string | null>(null);
+
+  const go = useCallback((v: View) => {
+    setEditing(null);
+    setGameFilter(null);
+    setView(v);
+  }, []);
 
   const saveConfig = useCallback(
     async (c: Partial<Config>) => {
@@ -46,29 +56,25 @@ export function App() {
 
   // The game or the window closed: next time you see the app, it's the library.
   useEffect(() => {
-    const un = listen("show-library", () => {
-      setEditing(null);
-      setGameFilter(null);
-      setView("library");
-    });
+    const un = listen("show-library", () => go("library"));
     return () => {
       un.then((f) => f());
     };
-  }, []);
+  }, [go]);
 
-  // Global view shortcuts: Ctrl+1/2/3 (editor has its own keymap).
+  // Global view shortcuts: Ctrl+1..4 (editor has its own keymap).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (editing || !(e.ctrlKey || e.metaKey)) return;
-      const map: Record<string, View> = { "1": "library", "2": "games", "3": "settings" };
-      if (map[e.key]) {
+      const to = NAV[Number(e.key) - 1];
+      if (to) {
         e.preventDefault();
-        setView(map[e.key]);
+        go(to.id);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing]);
+  }, [editing, go]);
 
   const openGame = (gameId: string) => {
     setGameFilter(gameId);
@@ -77,19 +83,16 @@ export function App() {
 
   return (
     <div className="app">
-      <TopBar
+      <Sidebar
         view={editing ? "library" : view}
-        onView={(v) => {
-          setEditing(null);
-          setView(v);
-          if (v === "library") setGameFilter(null);
-        }}
+        onView={go}
         snap={snap}
         editing={!!editing}
         onSave={saveClip}
         onToggle={toggleBuffer}
       />
       <main className="main">
+        {snap?.recorder.lastError && <div className="main-error" role="alert">{snap.recorder.lastError}</div>}
         {editing ? (
           <Editor
             clip={editing}
@@ -104,9 +107,11 @@ export function App() {
             }}
             notify={show}
           />
-        ) : view === "library" ? (
+        ) : view === "library" || view === "screenshots" ? (
           <Library
-            clips={clips}
+            key={view}
+            shots={view === "screenshots"}
+            clips={view === "screenshots" ? shots : clips}
             gameFilter={gameFilter}
             onGameFilter={setGameFilter}
             onOpen={setEditing}

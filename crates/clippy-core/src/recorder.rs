@@ -42,22 +42,43 @@ pub fn audio_sources(cfg: &Config) -> Vec<(&'static str, String)> {
     out
 }
 
-pub fn build_args(cfg: &Config, session: SessionType, out_dir: &Path) -> Vec<String> {
-    let mut a: Vec<String> = vec![];
-    let mut push = |s: &str| a.push(s.to_string());
+fn capture_source(session: SessionType) -> &'static [&'static str] {
     match session {
-        SessionType::X11 => {
-            push("-w");
-            push("screen");
-        }
-        _ => {
-            push("-w");
-            push("portal");
-            // Ask the portal once, then reuse the grant.
-            push("-restore-portal-session");
-            push("yes");
-        }
+        SessionType::X11 => &["-w", "screen"],
+        // Ask the portal once, then reuse the grant.
+        _ => &["-w", "portal", "-restore-portal-session", "yes"],
     }
+}
+
+/// Save the screen as a PNG. Works next to a running replay buffer.
+pub fn screenshot(cmd: &RecorderCmd, session: SessionType, out: &Path) -> anyhow::Result<()> {
+    let mut c = cmd.command(out.parent().unwrap_or(Path::new("/")));
+    c.args(capture_source(session)).args(["-cursor", "no", "-v", "no", "-o"]).arg(out);
+    c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    let mut child = crate::util::spawn_tied(c)?;
+    // Long enough to pick a screen the first time the desktop asks.
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let status = loop {
+        if let Some(s) = child.try_wait()? {
+            break s;
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            anyhow::bail!("gpu-screen-recorder did not answer");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    if !status.success() || !out.exists() {
+        let why = BufReader::new(child.stderr.take().unwrap()).lines().map_while(Result::ok).last();
+        anyhow::bail!("{}", why.unwrap_or_else(|| format!("gpu-screen-recorder exited ({status})")));
+    }
+    Ok(())
+}
+
+pub fn build_args(cfg: &Config, session: SessionType, out_dir: &Path) -> Vec<String> {
+    let mut a: Vec<String> = capture_source(session).iter().map(|s| s.to_string()).collect();
+    let mut push = |s: &str| a.push(s.to_string());
     push("-c");
     push("mp4");
     push("-f");
@@ -397,6 +418,17 @@ mod tests {
         assert!(r.status().last_error.unwrap().starts_with("gpu-screen-recorder exited"));
         r.stop();
         assert_eq!(r.status().last_error, None, "reported once, not again when the game closes");
+    }
+
+    #[test]
+    fn takes_screenshots() {
+        let t = tempfile::tempdir().unwrap();
+        let cmd = RecorderCmd::Native(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake-recorder.sh"));
+        let out = t.path().join("shot.png");
+        screenshot(&cmd, SessionType::Wayland, &out).unwrap();
+        assert!(out.exists());
+        std::fs::write(t.path().join("crash"), "").unwrap();
+        assert_eq!(screenshot(&cmd, SessionType::Wayland, &out).unwrap_err().to_string(), "portal denied");
     }
 
     #[test]

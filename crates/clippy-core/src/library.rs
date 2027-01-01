@@ -1,4 +1,5 @@
 //! On-disk clip library: `<clips_dir>/<Game Name>/<Game> <timestamp>.mp4`
+//! (`.png` for screenshots)
 //! plus a `<file>.clippy.json` sidecar with game tags and probe results.
 use crate::games::GameInfo;
 use crate::trim::{probe, MediaInfo};
@@ -10,7 +11,7 @@ use std::process::{Command, Stdio};
 
 pub const UNKNOWN_GAME: &str = "Desktop";
 const INCOMING: &str = ".incoming";
-/// Unfinished exports in the incoming folder start with this.
+/// Unfinished exports and screenshots in the incoming folder start with this.
 pub(crate) const EXPORT_TMP: &str = "export-";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -22,7 +23,7 @@ pub struct ClipMeta {
     pub cover: Option<String>,
     pub created_at: u64,
     pub title: Option<String>,
-    /// `replay` for buffer saves, `export` for trimmer output.
+    /// `replay` for buffer saves, `export` for trimmer output, `screenshot` for images.
     pub origin: String,
     pub media: Option<MediaInfo>,
     /// What each audio track holds, in order: `game`, `mic`, `voice`, `mix`.
@@ -44,6 +45,10 @@ pub fn sidecar(p: &Path) -> PathBuf {
     let mut s = p.as_os_str().to_owned();
     s.push(".clippy.json");
     PathBuf::from(s)
+}
+
+fn is_image(p: &Path) -> bool {
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("png"))
 }
 
 #[derive(Clone)]
@@ -71,9 +76,9 @@ impl Library {
         self.root.join(INCOMING)
     }
 
-    /// Where an export is written until it is finished.
-    pub fn export_tmp(&self) -> PathBuf {
-        self.incoming_dir().join(format!("{EXPORT_TMP}{}.mp4", now_millis()))
+    /// Where an export or screenshot is written until it is finished.
+    pub fn export_tmp(&self, ext: &str) -> PathBuf {
+        self.incoming_dir().join(format!("{EXPORT_TMP}{}.{ext}", now_millis()))
     }
 
     /// Clean up after a run that ended mid-work: file finished saves (their
@@ -115,7 +120,7 @@ impl Library {
             }
         }
         for p in files {
-            if p.extension().map(|e| e.eq_ignore_ascii_case("mp4")).unwrap_or(false) {
+            if is_image(&p) || p.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp4")) {
                 if let Some(c) = self.load_clip(&p) {
                     out.push(c);
                 }
@@ -136,7 +141,7 @@ impl Library {
             let folder = p.parent().filter(|d| *d != self.root).and_then(|d| d.file_name()).map(|s| s.to_string_lossy().into_owned());
             meta.game_name = folder.unwrap_or_else(|| UNKNOWN_GAME.into());
             meta.game_id = crate::games::slug(&meta.game_name);
-            meta.origin = "imported".into();
+            meta.origin = if is_image(p) { "screenshot" } else { "imported" }.into();
             dirty = true;
         }
         if meta.created_at == 0 {
@@ -166,12 +171,12 @@ impl Library {
         self.root.join(sanitize_filename(game_name))
     }
 
-    /// File a raw recorder save into the library and tag it.
+    /// File a raw recorder save or screenshot into the library and tag it.
     pub fn ingest(&self, raw: &Path, game: Option<&GameInfo>, audio_labels: Vec<String>) -> anyhow::Result<Clip> {
         let name = game.map(|g| g.name.as_str()).unwrap_or(UNKNOWN_GAME);
         let dir = self.game_dir(name);
         std::fs::create_dir_all(&dir)?;
-        let dest = unique_path(&dir, &format!("{} {}", sanitize_filename(name), file_timestamp(now_unix())), "mp4");
+        let dest = unique_path(&dir, &format!("{} {}", sanitize_filename(name), file_timestamp(now_unix())), if is_image(raw) { "png" } else { "mp4" });
         move_file(raw, &dest)?;
         let meta = ClipMeta {
             game_id: game.map(|g| g.id.clone()).unwrap_or_else(|| crate::games::slug(UNKNOWN_GAME)),
@@ -180,7 +185,7 @@ impl Library {
             cover: game.and_then(|g| g.cover.clone()),
             created_at: now_millis(),
             title: None,
-            origin: "replay".into(),
+            origin: if is_image(raw) { "screenshot" } else { "replay" }.into(),
             media: probe(&dest).ok(),
             audio_labels,
         };

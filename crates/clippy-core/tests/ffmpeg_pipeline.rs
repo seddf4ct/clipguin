@@ -129,6 +129,25 @@ fn pipeline() {
 }
 
 #[test]
+fn files_screenshots() {
+    if !have_ffmpeg() {
+        return;
+    }
+    let t = tempfile::tempdir().unwrap();
+    let lib = Library::with_thumb_dir(t.path().join("Clipguin"), t.path().join("thumbs"));
+    std::fs::create_dir_all(lib.incoming_dir()).unwrap();
+    let raw = lib.export_tmp("png");
+    assert!(Command::new("ffmpeg").args(["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720", "-frames:v", "1"]).arg(&raw).status().unwrap().success());
+    let shot = lib.ingest(&raw, None, vec![]).unwrap();
+    assert!(shot.file_name.ends_with(".png") && !raw.exists());
+    assert!(lib.thumbnail(&shot.path).unwrap().exists());
+    // Also without its info file.
+    std::fs::remove_file(clippy_core::library::sidecar(&shot.path)).unwrap();
+    let found = lib.scan();
+    assert_eq!((found.len(), found[0].meta.origin.as_str(), found[0].meta.media.as_ref().unwrap().width), (1, "screenshot", 1280));
+}
+
+#[test]
 fn recovers_work_cut_short() {
     if !have_ffmpeg() {
         return;
@@ -140,7 +159,7 @@ fn recovers_work_cut_short() {
     std::fs::create_dir_all(&dir).unwrap();
     make_clip(&dir.join("Replay.mp4"));
     std::fs::write(dir.join("Broken.mp4"), "half").unwrap();
-    std::fs::write(lib.export_tmp(), "half").unwrap();
+    std::fs::write(lib.export_tmp("mp4"), "half").unwrap();
     lib.recover_incoming();
     assert_eq!(lib.scan().len(), 1);
     let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();

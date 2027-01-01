@@ -67,6 +67,7 @@ pub struct CustomGame {
 pub struct Config {
     /// Accelerator string, e.g. `F8`, `Ctrl+Shift+S`.
     pub hotkey: String,
+    pub screenshot_hotkey: String,
     pub buffer_secs: u32,
     pub fps: u32,
     pub resolution: Resolution,
@@ -106,6 +107,7 @@ impl Default for Config {
             .unwrap_or_else(|| PathBuf::from("."));
         Self {
             hotkey: "F8".into(),
+            screenshot_hotkey: "F7".into(),
             buffer_secs: 30,
             fps: 60,
             resolution: Resolution::Native,
@@ -203,6 +205,10 @@ impl Config {
         if self.hotkey.trim().is_empty() {
             self.hotkey = "F8".into();
         }
+        // Also for older configs, where F7 may already save clips.
+        if self.screenshot_hotkey.trim().is_empty() || self.screenshot_hotkey.eq_ignore_ascii_case(&self.hotkey) {
+            self.screenshot_hotkey = if self.hotkey.eq_ignore_ascii_case("F7") { "F9" } else { "F7" }.into();
+        }
         if !matches!(self.sound.as_str(), "chime" | "shutter" | "ping" | "custom") {
             self.sound = "chime".into();
         }
@@ -297,6 +303,8 @@ mod tests {
         let c = Config::load_from(&p).unwrap();
         assert_eq!(c.buffer_secs, 120);
         assert_eq!(c.hotkey, "Ctrl+Shift+S");
+        assert_eq!(c.screenshot_hotkey, "F7");
+        assert_eq!(Config { hotkey: "f7".into(), ..c.clone() }.sanitized().screenshot_hotkey, "F9", "one key can't do both");
         assert_eq!(c.fps, 60);
     }
 

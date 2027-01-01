@@ -11,6 +11,7 @@ export interface CustomGame {
 
 export interface Config {
   hotkey: string;
+  screenshotHotkey: string;
   bufferSecs: number;
   fps: number;
   resolution: Resolution;
@@ -57,6 +58,8 @@ export interface RecorderStatus {
 export interface HotkeyStatus {
   backend: "portal" | "x11" | "cli" | "";
   trigger: string;
+  /** Empty when the screenshot key could not be bound. */
+  screenshotTrigger: string;
   error: string | null;
 }
 
@@ -86,7 +89,7 @@ export interface ClipMeta {
   cover: string | null;
   createdAt: number;
   title: string | null;
-  origin: "replay" | "export" | "imported";
+  origin: "replay" | "export" | "imported" | "screenshot";
   media: MediaInfo | null;
   /** Per audio track: game | mic | voice | mix. Missing on older clips. */
   audioLabels?: string[];

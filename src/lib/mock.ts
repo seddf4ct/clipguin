@@ -14,7 +14,7 @@ export function mockListen(event: string, cb: (p: unknown) => void) {
 
 const now = Date.now();
 let config: Config = {
-  hotkey: "F8", bufferSecs: 30, fps: 60, resolution: "native", quality: "very_high", bitrateKbps: null,
+  hotkey: "F8", screenshotHotkey: "F7", bufferSecs: 30, fps: 60, resolution: "native", quality: "very_high", bitrateKbps: null,
   codec: "auto", captureSystemAudio: true, captureMic: true, captureVoice: true, micDevice: "", clipsDir: "/home/user/Videos/Clipguin",
   overlayEnabled: true, overlayCorner: "top-right", soundOnSave: true, soundOnGame: false, sound: "chime", soundFile: "", soundVolume: 70, autoStart: true, openOnGameExit: true,
   customGames: [{ name: "Outer Rim Racing", executable: "orr-linux.x86_64" }], pollIntervalMs: 2000,
@@ -36,12 +36,22 @@ let clips: Clip[] = [
 ];
 clips[2].meta.title = clips[2].title = "Malenia, phase two, no hit";
 
+const shot = (i: number, game: string, gameId: string, appid: number, title: string, ageMin: number, img: string): Clip => {
+  const c = mk(i, game, gameId, appid, title, ageMin, 0, 2_400_000, img);
+  return { ...c, fileName: `${title}.png`, meta: { ...c.meta, origin: "screenshot" } };
+};
+clips.push(
+  shot(7, "Counter-Strike 2", "counter-strike-2", 730, "Counter-Strike 2 2026-12-13 21-10-02", 8, "a.jpg"),
+  shot(8, "Elden Ring", "elden-ring", 1245620, "Elden Ring 2026-12-12 23-20-44", 60 * 22, "b.jpg"),
+  shot(9, "Elden Ring", "elden-ring", 1245620, "Elden Ring 2026-12-12 22-48-10", 60 * 23, "a.jpg"),
+);
+
 let recording = true;
 const snapshot = (): Snapshot => ({
   config,
   recorder: { running: recording, bufferSecs: config.bufferSecs, fps: config.fps, sinceMs: recording ? now - 1000 * 60 * 14 : null, lastError: null },
   game: recording ? { id: "counter-strike-2", name: "Counter-Strike 2", steamAppId: 730, cover: null, pid: 4242, exe: "cs2", source: "database" } : null,
-  hotkey: { backend: "portal", trigger: config.hotkey, error: null },
+  hotkey: { backend: "portal", trigger: config.hotkey, screenshotTrigger: config.screenshotHotkey, error: null },
   session: "wayland", desktop: "KDE", overlayMode: "layer-shell",
 });
 

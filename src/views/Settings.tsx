@@ -80,6 +80,13 @@ export function Settings({ snap, onSave, notify }: Props) {
       <>Global shortcuts portal unavailable{hk.error ? ` (${hk.error})` : ""}. Bind <span className="code">clipguin --save-clip</span> in your desktop's keyboard settings.</>
     );
 
+  const shotHint =
+    hk.backend === "cli" ? <>Bind <span className="code">clipguin --screenshot</span> in your desktop's keyboard settings</>
+    : !hk.backend || hk.screenshotTrigger ? <>Saves a picture of your screen{hk.screenshotTrigger && <> with <span className="code">{hk.screenshotTrigger}</span></>}</>
+    : "Your desktop did not bind this key. Pick another one, or set it in your desktop's shortcut settings.";
+  const setKey = (k: "hotkey" | "screenshotHotkey", accel: string) =>
+    accel === c[k === "hotkey" ? "screenshotHotkey" : "hotkey"] ? notify(`${accel} is already used by the other shortcut`, "error") : set(k, accel);
+
   return (
     <>
       <header className="topbar">
@@ -155,19 +162,23 @@ export function Settings({ snap, onSave, notify }: Props) {
           </section>
 
           <section className="section">
-            <div className="section-head"><h2>Shortcut</h2></div>
+            <div className="section-head"><h2>Shortcuts</h2></div>
             <div className="rows">
               <Row label="Save clip" hint={hotkeyHint}>
-                <KeybindRecorder value={c.hotkey} onChange={(a) => set("hotkey", a)} />
+                <KeybindRecorder value={c.hotkey} onChange={(a) => setKey("hotkey", a)} />
+              </Row>
+              <Row label="Take screenshot" hint={shotHint}>
+                <KeybindRecorder value={c.screenshotHotkey} onChange={(a) => setKey("screenshotHotkey", a)} />
               </Row>
               <Row label="Command line" hint="Works everywhere, including compositors without the portal">
                 <span className="code">clipguin --save-clip</span>
+                <span className="code">clipguin --screenshot</span>
               </Row>
             </div>
           </section>
 
           <section className="section">
-            <div className="section-head"><h2>Overlay</h2><p>A short pill when the buffer starts and when a clip is saved. It never takes focus.</p></div>
+            <div className="section-head"><h2>Overlay</h2><p>A short pill when the buffer starts and when a clip or screenshot is saved. It never takes focus.</p></div>
             <div className="rows">
               <Row label="Show launch overlay" hint={`Shown for 4 seconds when a game is detected. Mode: ${snap.overlayMode}.`}>
                 <Switch on={c.overlayEnabled} onChange={(v) => set("overlayEnabled", v)} label="Show launch overlay" />
@@ -191,8 +202,8 @@ export function Settings({ snap, onSave, notify }: Props) {
           <section className="section">
             <div className="section-head"><h2>Notification sounds</h2><p>Played on your default output. Never recorded into the game track.</p></div>
             <div className="rows">
-              <Row label="Play sound when clip saves">
-                <Switch on={c.soundOnSave} onChange={(v) => set("soundOnSave", v)} label="Play sound when clip saves" />
+              <Row label="Play sound when a clip or screenshot saves">
+                <Switch on={c.soundOnSave} onChange={(v) => set("soundOnSave", v)} label="Play sound when a clip or screenshot saves" />
               </Row>
               <Row label="Play sound when game is detected" hint="A softer, lower cue">
                 <Switch on={c.soundOnGame} onChange={(v) => set("soundOnGame", v)} label="Play sound when game is detected" />

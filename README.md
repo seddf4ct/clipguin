@@ -23,7 +23,8 @@ Think Medal.tv or ShadowPlay, but for Linux.
 - **Separate audio tracks**: game sound, your microphone and voice chat (Discord and others) are recorded separately, so you can turn your mic down or mute your friends later.
 - **Simple editor**: trim, crop to 16:9, 9:16 (vertical), 1:1 or 4:5, and mix the audio tracks.
 - **Fast export**: trims are instant and lossless; crops use your GPU.
-- **Small on-screen popup** when recording starts and when a clip is saved. It never steals focus from your game.
+- **Screenshots**: press F7 to save a full-size picture of your screen, sorted by game like your clips.
+- **Small on-screen popup** when recording starts and when a clip or screenshot is saved. It never steals focus from your game.
 - **Starts with your computer** (optional), quietly in the tray.
 
 ## Install
@@ -57,17 +58,21 @@ Open **Clipguin** from your app menu.
 ## First start
 
 1. **Allow screen recording.** The first time the recorder starts, your desktop asks what to share. Pick your screen and allow it to remember the choice.
-2. **Confirm the F8 shortcut.** Your desktop may ask once to allow Clipguin's shortcut.
+2. **Confirm the F8 and F7 shortcuts.** Your desktop may ask once to allow Clipguin's shortcuts.
 3. **Start a game.** Clipguin notices it and starts recording on its own. A small popup confirms it.
 4. **Press F8** after something cool happens. The clip shows up in your Library.
 
 ![A small popup in the corner of the game says: Clip saved (30s)](docs/popup.webp)
 
-You can also start recording by hand with the **Start** button at the top right.
+You can also start recording by hand with the **Start recording** button in the sidebar. The button at the bottom of the sidebar shrinks it to icons.
+
+**Press F7** for a screenshot. It lands on the **Screenshots** page; click it there to see it full size. This works without a game too.
+
+![The Screenshots page, sorted by game](docs/screenshots.webp)
 
 ## Editing a clip
 
-Double-click a clip in the Library to open the editor.
+Click a clip in the Library to open the editor.
 
 ![The Clipguin editor, trimming a clip and cropping it to 9:16](docs/editor.webp)
 
@@ -89,14 +94,14 @@ Double-click a clip in the Library to open the editor.
 | `Ctrl+E` | Export |
 | `Esc` | Back to library |
 
-In the Library: `/` search, `Enter` open, `Del` move to trash, `Ctrl+1/2/3` switch pages.
+In the Library: `/` search, `Enter` open, `Del` move to trash, `Ctrl+1` to `Ctrl+4` switch pages.
 
 ## Settings you might want
 
 - **Replay buffer length**: how many seconds each clip keeps (15 s to 5 min).
 - **Quality, resolution, frame rate**: lower them if your clips are too big.
 - **Audio tracks**: turn game, mic or voice chat on or off, and pick your microphone.
-- **Save clip shortcut**: change F8 to any key.
+- **Shortcuts**: change F8 (save clip) and F7 (screenshot) to any key.
 - **Overlay position**: which corner the popup appears in.
 - **Notification sounds**: a short sound when a clip saves (Chime, Shutter, Ping or your own file), and optionally when a game is detected.
 - **Open library when a game closes**: see your new clips right after you play. On by default.
@@ -105,12 +110,14 @@ In the Library: `/` search, `Enter` open, `Del` move to trash, `Ctrl+1/2/3` swit
 
 ## Troubleshooting
 
-**F8 does nothing.**
+**F8 or F7 does nothing.**
 Your desktop may not support app shortcuts. Add a custom shortcut in your desktop's keyboard settings that runs:
 
 ```bash
 clipguin --save-clip
 ```
+
+Use `clipguin --screenshot` for screenshots.
 
 **"gpu-screen-recorder is not installed".**
 Install it (see Install above), then restart Clipguin. Settings → System shows what Clipguin found.
@@ -121,7 +128,7 @@ Voice chat is only recorded while Discord (or another supported app) is actually
 **The popup is a normal notification instead of a pill (GNOME).**
 GNOME doesn't allow apps to draw popups over games, so Clipguin uses a desktop notification there.
 
-**Where are my clips?**
+**Where are my clips and screenshots?**
 In `~/Videos/Clipguin/<Game name>/`. Deleted clips go to your Trash, so you can restore them.
 
 ## Command line
@@ -130,6 +137,7 @@ In `~/Videos/Clipguin/<Game name>/`. Deleted clips go to your Trash, so you can 
 clipguin                  open Clipguin
 clipguin --hidden         start in the tray
 clipguin --save-clip      save a clip (bind this to a key if F8 doesn't work)
+clipguin --screenshot     take a screenshot
 clipguin --toggle-buffer  start or stop recording
 clipguin --status         show what the running Clipguin is doing
 ```
