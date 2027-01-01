@@ -11,6 +11,9 @@ Clipguin keeps recording the last few seconds of your game in the background. Wh
 
 Think Medal.tv or ShadowPlay, but for Linux.
 
+> [!NOTE]
+> **AI disclaimer:** this project contains AI-generated code.
+
 ![The Clipguin library, with clips sorted by game](docs/library.webp)
 
 <sub>The games in these pictures are made up.</sub>
